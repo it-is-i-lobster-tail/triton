@@ -1,0 +1,25 @@
+import Foundation
+
+enum PlanSheet: Identifiable {
+    case account(BankAccount?)
+    case purchase(Purchase?, Pocket?)
+    case refund(Purchase, PurchaseRefund?)
+    case transfer(AccountTransfer?, scopedAccountID: UUID? = nil)
+    case planning(Pocket)
+    case contribution(Pocket)
+    case income(Pocket, IncomeReceipt?)
+    case monthReview(BudgetMonth)
+
+    var id: String {
+        switch self {
+        case let .account(account): account?.id.uuidString ?? "new-account"
+        case let .purchase(purchase, _): purchase?.id.uuidString ?? "new-purchase"
+        case let .refund(purchase, refund): refund?.id.uuidString ?? "new-refund-" + purchase.id.uuidString
+        case let .transfer(transfer, _): transfer?.id.uuidString ?? "new-transfer"
+        case let .planning(pocket): "plan-" + pocket.rawValue
+        case let .contribution(pocket): "save-" + pocket.rawValue
+        case let .income(pocket, receipt): receipt?.id.uuidString ?? "income-" + pocket.rawValue
+        case let .monthReview(month): "month-review-\(month.periodKey.timeIntervalSinceReferenceDate)"
+        }
+    }
+}
