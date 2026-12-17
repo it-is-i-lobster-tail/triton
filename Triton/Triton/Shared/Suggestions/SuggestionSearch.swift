@@ -14,6 +14,8 @@ struct GroundedSuggestion: Identifiable, Equatable, Sendable {
     let choice: SuggestionChoice
     let reason: String
     var supportsAlternatives = true
+    /// The ladder layer that produced this suggestion.
+    var layer: SuggestionLayer = .onDeviceModel
     var id: String { choice.id }
 }
 

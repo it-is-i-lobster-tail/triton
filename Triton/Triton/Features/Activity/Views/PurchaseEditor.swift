@@ -13,6 +13,8 @@ struct PurchaseEditor: View {
     @State private var saveError = false
     @State private var confirmingDeletion = false
     @State private var deleteError = false
+    /// How each field was chosen, kept until the purchase is saved.
+    @State private var outcomes: [SuggestionField: SuggestionOutcome] = [:]
     @FocusState private var merchantFocused: Bool
 
     init(budget: Budget, original: Purchase?, suggestedPocket: Pocket? = nil, autosaves: Bool = false,
@@ -39,6 +41,24 @@ struct PurchaseEditor: View {
                 saveError = draft.map { !budget.editTransaction($0, preservingNotes: true) } ?? true
             }
         })
+    }
+
+    /// Autosaving editors log each pick as it lands; others log everything on save.
+    private func note(_ outcome: SuggestionOutcome) {
+        guard autosaves else {
+            outcomes[outcome.field] = outcome
+            return
+        }
+        if let original { budget.record([outcome], for: original.id) }
+    }
+
+    /// Outcomes to save with the purchase. A typed merchant counts as chosen by hand.
+    private func savedOutcomes(for purchase: Purchase) -> [SuggestionOutcome] {
+        var result = outcomes
+        if original?.merchant != purchase.merchant {
+            result[.merchant] = SuggestionOutcome(field: .merchant, chosen: purchase.merchant)
+        }
+        return SuggestionField.allCases.compactMap { result[$0] }
     }
 
     private func evidence(relatedTo choice: String?) -> TransactionEvidence {
@@ -71,7 +91,7 @@ struct PurchaseEditor: View {
         } choose: { choice in
             guard let pocket = budget.envelope(withID: choice.id) else { return }
             editing($fields.pocket).wrappedValue = pocket
-        }
+        } record: { note($0) }
     }
 
     private var accountPicker: some View {
@@ -83,7 +103,7 @@ struct PurchaseEditor: View {
         } choose: { choice in
             guard let id = UUID(uuidString: choice.id) else { return }
             editing($fields.accountID).wrappedValue = id
-        }
+        } record: { note($0) }
     }
 
     private var categoryPicker: some View {
@@ -94,7 +114,7 @@ struct PurchaseEditor: View {
                                          current: fields.category, excluding: original?.id)
         } choose: { choice in
             editing($fields.category).wrappedValue = choice.name
-        }
+        } record: { note($0) }
     }
 
     var body: some View {
@@ -171,7 +191,11 @@ struct PurchaseEditor: View {
                     Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                     Button(original == nil ? "Add purchase" : "Save changes") {
                         guard let draft else { return }
-                        if budget.save(draft, preservingNotes: editedNotes == nil) { dismiss() } else { saveError = true }
+                        if budget.save(draft, preservingNotes: editedNotes == nil, outcomes: savedOutcomes(for: draft)) {
+                            dismiss()
+                        } else {
+                            saveError = true
+                        }
                     }.keyboardShortcut(.defaultAction).disabled(draft == nil).accessibilityIdentifier("save-purchase")
                 }
             }
