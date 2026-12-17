@@ -28,6 +28,8 @@ final class Budget {
     }
     private(set) var canUndoTransaction = false
     private(set) var canRedoTransaction = false
+    /// Bumped whenever a planning rule changes, so views that read the cash flow plan refresh.
+    var planningRevision = 0
 
     // Previews and tests use the same schema with a disposable store.
     static func inMemory(sampleHousehold: Bool = false) -> Budget {

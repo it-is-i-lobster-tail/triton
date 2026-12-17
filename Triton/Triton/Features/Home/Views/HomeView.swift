@@ -2,6 +2,7 @@ import SwiftUI
 
 enum HomeDestination {
     case transactions
+    case cashFlow
     case plan(period: Date, pocket: Pocket?)
 }
 
@@ -13,6 +14,7 @@ struct HomeView: View {
 
     var body: some View {
         let outlook = budget.cashOutlook
+        let statuses = goalStatuses
         GeometryReader { proxy in
             let compact = proxy.size.width < 760
             let inset: CGFloat = proxy.size.width < 360 ? 8 : (compact ? 18 : min(74, proxy.size.width * 0.068))
@@ -24,7 +26,7 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 28) {
                             ObligationTimeline(outlook: outlook, open: open)
                             SpendingSummary(outlook: outlook, open: open)
-                            GoalPaceList(outlook: outlook, open: open)
+                            GoalPaceList(outlook: outlook, statuses: statuses, open: open)
                         }
                     } else {
                         HStack(alignment: .top, spacing: 44) {
@@ -32,7 +34,7 @@ struct HomeView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             VStack(alignment: .leading, spacing: 28) {
                                 SpendingSummary(outlook: outlook, open: open)
-                                GoalPaceList(outlook: outlook, open: open)
+                                GoalPaceList(outlook: outlook, statuses: statuses, open: open)
                             }
                             .frame(width: min(360, proxy.size.width * 0.34))
                         }
@@ -44,6 +46,12 @@ struct HomeView: View {
             }
             .accessibilityIdentifier("home-content")
         }
+    }
+
+    /// Goals with a date say whether the money will be there in time.
+    private var goalStatuses: [Pocket: CashFlowPlan.GoalOutlook] {
+        let dated = budget.cashFlowPlan.goals.filter { $0.deadline != nil }
+        return Dictionary(dated.map { ($0.pocket, $0) }) { first, _ in first }
     }
 }
 
@@ -121,9 +129,15 @@ private struct ObligationTimeline: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Coming up")
-                .font(.title3.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Coming up")
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Cash flow") { open(.cashFlow) }
+                    .buttonStyle(.link).foregroundStyle(Ink.forest)
+                    .accessibilityIdentifier("home-cash-flow")
+            }
             Text("Bills and goals are both money you need by a date.")
                 .font(.caption).foregroundStyle(Ink.muted).padding(.top, 3)
             ForEach(outlook.months) { month in
@@ -276,6 +290,7 @@ private struct SpendingSummary: View {
 
 private struct GoalPaceList: View {
     let outlook: CashOutlook
+    let statuses: [Pocket: CashFlowPlan.GoalOutlook]
     let open: (HomeDestination) -> Void
 
     var body: some View {
@@ -299,7 +314,10 @@ private struct GoalPaceList: View {
                                     .tint(goal.pocket.group.tint)
                                     .accessibilityHidden(true)
                             }
-                            Text(pace(goal)).font(.caption).foregroundStyle(Ink.muted)
+                            let status = statuses[goal.pocket]
+                            Text(status?.statusText ?? pace(goal)).font(.caption)
+                                .foregroundStyle(status?.needsAttention == true ? Ink.clay : Ink.muted)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.vertical, 6).padding(.horizontal, 3)
                     }
