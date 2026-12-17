@@ -161,7 +161,7 @@ struct MonthlyPlan: View {
             get: { expanded.contains(group) },
             set: { setExpanded(group, $0) }
         )) {
-            let pockets = orderedEnvelopes.filter { $0.group == group }
+            let pockets = month.visibleEnvelopes(orderedEnvelopes.filter { $0.group == group })
             envelopeRows(pockets, allowsReordering: group != .income) { pocket in
                 let pocketPlanned = totals.pockets[pocket]?.planned ?? 0
                 let pocketActual = totals.pockets[pocket]?.actual ?? 0

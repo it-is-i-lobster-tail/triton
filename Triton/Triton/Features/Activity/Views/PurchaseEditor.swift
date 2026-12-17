@@ -66,9 +66,10 @@ struct PurchaseEditor: View {
         PurchaseChoicePicker(field: .funding, current: fields.pocket.map(PurchaseSuggestionSearch.envelopeChoice),
                              viewportHeight: viewportHeight) {
             PurchaseSuggestionSearch.funding(for: evidence(relatedTo: fields.category), purchases: budget.purchases,
+                                             envelopes: budget.activeEnvelopes,
                                              excluding: original?.id)
         } choose: { choice in
-            guard let pocket = Pocket(rawValue: choice.id) else { return }
+            guard let pocket = budget.envelope(withID: choice.id) else { return }
             editing($fields.pocket).wrappedValue = pocket
         }
     }

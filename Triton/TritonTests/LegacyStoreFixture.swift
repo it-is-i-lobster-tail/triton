@@ -21,7 +21,7 @@ enum LegacyStoreFixture {
 
     @Model
     final class EnvelopePlan {
-        var pocket: Pocket
+        var pocket: Pocket.StoredKey
         var planned: Int
         var openingBalance: Int
         var contributed: Int
@@ -29,7 +29,7 @@ enum LegacyStoreFixture {
         @Relationship(deleteRule: .cascade, inverse: \BankTransaction.envelope)
         var transactions: [BankTransaction] = []
 
-        init(pocket: Pocket, planned: Int, openingBalance: Int, contributed: Int, month: BudgetMonth) {
+        init(pocket: Pocket.StoredKey, planned: Int, openingBalance: Int, contributed: Int, month: BudgetMonth) {
             self.pocket = pocket
             self.planned = planned
             self.openingBalance = openingBalance

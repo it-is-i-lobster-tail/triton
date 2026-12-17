@@ -5,6 +5,7 @@ struct BudgetGroupInspector: View {
     let group: BudgetGroup
     let pockets: [Pocket]
     let close: () -> Void
+    let create: () -> Void
     let open: (Pocket) -> Void
 
     var body: some View {
@@ -32,12 +33,23 @@ struct BudgetGroupInspector: View {
                         .fontWeight(.semibold)
                 }
                 Rule()
-                Text(group == .income ? "Income sources" : "Envelopes").font(.headline)
+                HStack {
+                    Text(group == .income ? "Income sources" : "Envelopes").font(.headline)
+                    Spacer()
+                    Button(group == .income ? "New income source" : "New envelope", systemImage: "plus", action: create)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glass).controlSize(.small)
+                        .help(group == .income ? "Add an income source" : "Add an envelope")
+                        .accessibilityIdentifier("new-envelope")
+                }
                 ForEach(pockets) { pocket in
                     Button { open(pocket) } label: {
                         HStack {
                             Image(systemName: pocket.symbol).foregroundStyle(group.tint)
                             Text(pocket.title)
+                            if pocket.isArchived {
+                                Text("Archived").font(.caption).foregroundStyle(Ink.muted)
+                            }
                             Spacer()
                             Text(money(budget.progress(pocket))).monospacedDigit()
                             Image(systemName: "chevron.right").font(.caption2)

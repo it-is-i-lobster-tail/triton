@@ -33,7 +33,16 @@ struct EnvelopeInspector: View {
                         .help("Close details")
                 }
                 Text(pocket.title).font(serif(30)).padding(.top, 16)
-                Text(pocket.group.title).font(.subheadline).foregroundStyle(Ink.muted).padding(.top, 3)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(pocket.isArchived ? pocket.group.title + " · Archived" : pocket.group.title)
+                        .font(.subheadline).foregroundStyle(Ink.muted)
+                    Spacer()
+                    Button(pocket.group == .income ? "Edit source" : "Edit envelope") {
+                        present(.envelope(pocket.group, pocket))
+                    }
+                    .buttonStyle(.link).foregroundStyle(Ink.forest)
+                    .accessibilityIdentifier("edit-envelope")
+                }.padding(.top, 3)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(money(headlineAmount)).font(serif(41)).tracking(-1)
                         .foregroundStyle(pocket.group.tint).accessibilityIdentifier("envelope-balance")
