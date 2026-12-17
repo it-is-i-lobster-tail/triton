@@ -453,13 +453,42 @@ final class Budget {
         return persist()
     }
 
+    /// Saves a purchase. `outcomes` records how the person chose each field, which locks
+    /// those fields against any layer and feeds the correction log.
     @discardableResult
-    func save(_ purchase: Purchase, preservingNotes: Bool = false) -> Bool {
+    func save(_ purchase: Purchase, preservingNotes: Bool = false, outcomes: [SuggestionOutcome] = []) -> Bool {
+        let saved: Bool
         do {
             let row = try transaction(purchase.id)
-            if let row { return editTransaction(purchase, row: row, preservingNotes: preservingNotes) }
-            return write(purchase, row: nil)
+            if let row {
+                saved = editTransaction(purchase, row: row, preservingNotes: preservingNotes)
+            } else {
+                saved = write(purchase, row: nil)
+            }
         } catch { return false }
+        if saved { record(outcomes, for: purchase.id) }
+        return saved
+    }
+
+    /// Logs suggestion outcomes and locks their fields. A failed log never undoes the saved purchase.
+    func record(_ outcomes: [SuggestionOutcome], for id: UUID) {
+        guard !outcomes.isEmpty, let row = try? transaction(id) else { return }
+        let now = today()
+        for outcome in outcomes {
+            context.insert(SuggestionEvent(outcome, transactionID: id, date: now))
+        }
+        row.lockedFields.formUnion(outcomes.map(\.field))
+        _ = persist()
+    }
+
+    func lockedFields(for id: UUID) -> Set<SuggestionField> {
+        (try? transaction(id))?.lockedFields ?? []
+    }
+
+    func suggestionEvents(for id: UUID? = nil) -> [SuggestionEvent] {
+        var descriptor = FetchDescriptor<SuggestionEvent>(sortBy: [SortDescriptor(\.date)])
+        if let id { descriptor.predicate = #Predicate { $0.transactionID == id } }
+        return (try? context.fetch(descriptor)) ?? []
     }
 
     private func write(_ purchase: Purchase, row: BankTransaction?, restoring: Bool = false) -> Bool {

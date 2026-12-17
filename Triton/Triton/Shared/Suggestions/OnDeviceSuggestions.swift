@@ -14,9 +14,14 @@ struct SuggestionPipeline: Sendable {
         guard SuggestionText.folded(request.query).isEmpty,
               let retrieved = try? SuggestionRetrieval.retrieve(request, vector: { _ in nil }) else { return [] }
         let grounding = SuggestionGrounding(retrieved)
+        // These come from exact-merchant history alone, which is the patterns layer.
         return grounding.accepted(grounding.input.candidates.map {
             CitedChoice(choice: $0.id, evidence: ["HM"], quote: "")
-        })
+        }).map { suggestion in
+            var suggestion = suggestion
+            suggestion.layer = .pattern
+            return suggestion
+        }
     }
 
     func suggestions(for request: SuggestionRequest) async -> [GroundedSuggestion] {
