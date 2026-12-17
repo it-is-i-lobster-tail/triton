@@ -740,7 +740,7 @@ final class Budget {
         let target = existing ?? BudgetMonth(start: period, available: 0)
         if existing == nil {
             context.insert(target)
-            target.backfillEnvelopes(in: context)
+            target.backfillEnvelopes(envelopes, in: context)
         }
         guard let envelope = target.envelope(original.envelope.pocket) else {
             context.rollback()

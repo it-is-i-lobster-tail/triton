@@ -240,12 +240,12 @@ struct MonthlyPlan: View {
                 ForEach(pockets, content: row).reorderable()
             }
             .reorderContainer(for: Pocket.self) { difference in
-                let moving = pockets.filter { difference.sources.contains($0) }
+                let moving = pockets.filter { difference.sources.contains($0.id) }
                 guard !moving.isEmpty else { return }
                 var reordered = pockets.filter { !moving.contains($0) }
                 switch difference.destination.position {
                 case .before(let destination):
-                    guard let index = reordered.firstIndex(of: destination) else { return }
+                    guard let index = reordered.firstIndex(where: { $0.id == destination }) else { return }
                     reordered.insert(contentsOf: moving, at: index)
                 case .end:
                     reordered.append(contentsOf: moving)
