@@ -99,6 +99,9 @@ struct TritonRootView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($tabCustomization)
         .toolbar { toolbarItems }
+        // The blank window title stretches to push the toolbar controls to the trailing edge, but
+        // it keeps a minimum width that the Transactions controls need, so that page drops it.
+        .toolbar(removing: selectedPage == .activity ? .title : nil)
         .frame(minWidth: 780, minHeight: 535)
         .background {
             if reduceTransparency {
@@ -283,7 +286,7 @@ struct TritonRootView: View {
                 .labelStyle(.titleAndIcon)
                 .keyboardShortcut("n", modifiers: .command)
                 .accessibilityIdentifier("new-purchase")
-            }
+            }.visibilityPriority(.high)
         }
         if selectedPage == .accounts {
             ToolbarItem {
@@ -318,7 +321,8 @@ struct TritonRootView: View {
                 .accessibilityIdentifier("budget-month")
             }.visibilityPriority(.high)
         }
-        transactionHistoryButtons.visibilityPriority(.high)
+        // Undo and Redo may overflow first: the Edit menu and ⌘Z / ⇧⌘Z still reach them.
+        transactionHistoryButtons
         ToolbarItem {
             Menu {
                 Picker("Appearance", selection: $appearance) {

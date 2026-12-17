@@ -277,7 +277,7 @@ struct ActivityView: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: 320)
+        .fixedSize()
         .help("Group transactions by date, category, envelope, or account")
     }
 
