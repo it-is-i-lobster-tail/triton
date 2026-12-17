@@ -3,7 +3,7 @@ import SwiftData
 
 enum TritonSchema {
     static let schema = Schema([BankAccount.self, BankTransaction.self, BankTransfer.self,
-                                BudgetMonth.self, EnvelopePlan.self])
+                                BudgetMonth.self, EnvelopePlan.self, SuggestionEvent.self])
 
     static func container(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
         let configuration: ModelConfiguration
@@ -85,6 +85,8 @@ final class BankTransaction {
     var category: String
     var notes: String?
     var originalPurchaseID: UUID?
+    /// Fields the person set by hand. No layer may overwrite them.
+    var lockedFieldNames: [String] = []
 
     init(id: UUID, account: BankAccount, envelope: EnvelopePlan, date: Date, cents: Int,
          merchant: String = "", category: String = "", notes: String? = nil, originalPurchaseID: UUID? = nil) {
@@ -97,6 +99,11 @@ final class BankTransaction {
         self.category = category
         self.notes = notes
         self.originalPurchaseID = originalPurchaseID
+    }
+
+    var lockedFields: Set<SuggestionField> {
+        get { Set(lockedFieldNames.compactMap(SuggestionField.init(rawValue:))) }
+        set { lockedFieldNames = SuggestionField.allCases.filter(newValue.contains).map(\.rawValue) }
     }
 
     var isPurchase: Bool { originalPurchaseID == nil && envelope.pocket.group != .income }
