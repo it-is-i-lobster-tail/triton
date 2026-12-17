@@ -48,6 +48,15 @@ struct PurchaseChoicePicker: View {
         }
 
         var columnCount: Int { self == .category ? 4 : 2 }
+
+        var suggestionField: SuggestionField? {
+            switch self {
+            case .category: .category
+            case .funding: .envelope
+            case .account: .account
+            case .transferEnvelope: nil
+            }
+        }
     }
 
     let field: Field
@@ -56,6 +65,8 @@ struct PurchaseChoicePicker: View {
     let search: () -> SuggestionSearch
     let choose: (SuggestionChoice) -> Void
     var clear: (() -> Void)? = nil
+    /// Reports whether the choice took the top suggestion, so the editor can log it.
+    var record: ((SuggestionOutcome) -> Void)? = nil
 
     @State private var isPresented = false
     @State private var fieldBottom: CGFloat = 0
@@ -86,8 +97,11 @@ struct PurchaseChoicePicker: View {
                     action()
                     isPresented = false
                 }
-            }) { choice in
+            }) { choice, top in
                 choose(choice)
+                if let suggestionField = field.suggestionField {
+                    record?(SuggestionOutcome(field: suggestionField, chosen: choice.id, top: top))
+                }
                 isPresented = false
             }
             .onExitCommand { isPresented = false }
@@ -106,7 +120,8 @@ private struct PurchaseChoicePopover: View {
     let currentID: String
     let maximumHeight: CGFloat
     let clear: (() -> Void)?
-    let choose: (SuggestionChoice) -> Void
+    /// The chosen entry, and the top suggestion that was on screen when it was chosen.
+    let choose: (SuggestionChoice, GroundedSuggestion?) -> Void
 
     @State private var query = ""
     @State private var response: (job: Job, picks: [GroundedSuggestion])?
@@ -145,7 +160,7 @@ private struct PurchaseChoicePopover: View {
                                 ForEach(results.suggested) { suggestion in
                                     let leadsGroup = field == .category && results.suggested.count > 1
                                         && results.suggested.first?.id == suggestion.id
-                                    tile(suggestion.choice, suggested: true)
+                                    tile(suggestion.choice, suggested: true, top: results.suggested.first)
                                         .fontWeight(leadsGroup ? .semibold : nil)
                                         .help(suggestion.reason)
                                         .accessibilityHint(leadsGroup ? "Top match. \(suggestion.reason)" : suggestion.reason)
@@ -160,7 +175,7 @@ private struct PurchaseChoicePopover: View {
                         }
                         if !results.names.isEmpty {
                             LazyVGrid(columns: columns, spacing: 4) {
-                                ForEach(results.names) { tile($0, suggested: false) }
+                                ForEach(results.names) { tile($0, suggested: false, top: results.suggested.first) }
                             }
                         } else if results.suggested.isEmpty {
                             Text("No matching \(field.choicesName)").foregroundStyle(.secondary).padding()
@@ -226,9 +241,9 @@ private struct PurchaseChoicePopover: View {
         return CGFloat(max(1, rows) * 60) + 4 + sectionHeight
     }
 
-    private func tile(_ choice: SuggestionChoice, suggested: Bool) -> some View {
+    private func tile(_ choice: SuggestionChoice, suggested: Bool, top: GroundedSuggestion?) -> some View {
         Button {
-            choose(choice)
+            choose(choice, top)
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: choice.pickerSymbol)
