@@ -11,7 +11,13 @@ enum Page: Hashable {
 
 struct TritonRootView: View {
     let budget: Budget
-    @State private var selectedPage = Page.initial
+    @State private var selectedPage: Page
+
+    init(budget: Budget, startPage: Page = .initial) {
+        self.budget = budget
+        _selectedPage = State(initialValue: startPage)
+    }
+
     @State private var disclosures = PlanDisclosures()
     @State private var activityAccountID: UUID?
     @State private var activityHistoryID = UUID()

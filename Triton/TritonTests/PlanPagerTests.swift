@@ -12,7 +12,7 @@ final class PlanPagerTests: XCTestCase {
             contentRect: NSRect(x: 0, y: 0, width: 1350, height: 875),
             styleMask: [.titled, .resizable], backing: .buffered, defer: false
         )
-        let hosting = NSHostingView(rootView: TritonRootView(budget: budget).modelContainer(budget.container))
+        let hosting = NSHostingView(rootView: TritonRootView(budget: budget, startPage: .plan).modelContainer(budget.container))
         window.contentView = hosting
         defer { window.contentView = nil }
 
@@ -42,7 +42,7 @@ final class PlanPagerTests: XCTestCase {
             contentRect: NSRect(x: 0, y: 0, width: 1040, height: 690),
             styleMask: [.titled, .resizable], backing: .buffered, defer: false
         )
-        let hosting = NSHostingView(rootView: TritonRootView(budget: budget).modelContainer(budget.container))
+        let hosting = NSHostingView(rootView: TritonRootView(budget: budget, startPage: .plan).modelContainer(budget.container))
         window.contentView = hosting
         defer { window.contentView = nil }
 
