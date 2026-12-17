@@ -85,7 +85,12 @@ private struct FreeToSpendSummary: View {
                 GridRow {
                     ForEach(amounts.indices, id: \.self) { index in
                         if index > 0 {
-                            Text("−").font(.title3).foregroundStyle(Ink.muted).accessibilityHidden(true)
+                            // An empty caption line keeps the sign level with the amounts.
+                            VStack(spacing: 3) {
+                                Text("−").font(.title3)
+                                Text(" ").font(.caption)
+                            }
+                            .foregroundStyle(Ink.muted).accessibilityHidden(true)
                         }
                         VStack(alignment: .leading, spacing: 3) {
                             Text(money(amounts[index].1)).font(.title3.weight(.semibold)).monospacedDigit()
@@ -128,7 +133,10 @@ private struct ObligationTimeline: View {
     }
 
     private func monthSection(_ month: CashOutlook.Month) -> some View {
-        let leftover = month.leftover
+        // This month counts only money already received, so it matches the figure at the top.
+        let onHand = month.cash - Decimal(month.owed)
+        let leftover = month.isCurrent && onHand >= 0 ? onHand : month.leftover
+        let waitsOnIncome = month.isCurrent && onHand < 0 && leftover >= 0
         let name = month.start.formatted(.dateTime.month(.wide))
         return VStack(alignment: .leading, spacing: 4) {
             Button { open(.plan(period: month.period, pocket: nil)) } label: {
@@ -138,7 +146,8 @@ private struct ObligationTimeline: View {
                         Text("Estimate").font(.caption.weight(.medium)).foregroundStyle(Ink.muted)
                     }
                     Spacer()
-                    Text(leftover < 0 ? "\(money(-leftover)) short" : "Covered, \(money(leftover)) to spare")
+                    Text(leftover < 0 ? "\(money(-leftover)) short"
+                         : (waitsOnIncome ? "Covered once income arrives" : "Covered, \(money(leftover)) to spare"))
                         .font(.callout.weight(.semibold)).monospacedDigit()
                         .foregroundStyle(leftover < 0 ? Ink.red : Ink.forest)
                 }
@@ -181,7 +190,7 @@ private struct ObligationRow: View {
         let day = obligation.due.formatted(.dateTime.month(.abbreviated).day())
         switch obligation.kind {
         case .goal: return "Goal, by \(day)"
-        case .bill: return obligation.followsUsualDay ? "Bill, usually around \(day)" : "Bill, through \(day)"
+        case .bill: return obligation.followsUsualDay ? "Bill, usually around \(day)" : "Budgeted through \(day)"
         }
     }
 
