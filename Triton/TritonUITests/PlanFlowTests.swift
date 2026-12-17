@@ -432,7 +432,7 @@ final class PlanFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = launch(appearance: "light")
         let window = app.windows["plan"]
-        XCTAssertTrue(control("home-nav", in: window).isHittable)
+        XCTAssertTrue(control("plan-nav", in: window).isHittable)
         XCTAssertTrue(control("activity-nav", in: window).isHittable)
         assertAmount("$3,440", in: window, identifier: "monthly-allowance")
         XCTAssertFalse(control("income-nav", in: window).exists)
@@ -797,7 +797,7 @@ final class PlanFlowTests: XCTestCase {
         app.buttons["Everyday treats"].click()
         window.buttons["Done"].click()
 
-        control("home-nav", in: window).click()
+        control("plan-nav", in: window).click()
         if !dates.exists {
             window.buttons["open-flexible"].click()
         }
@@ -805,6 +805,22 @@ final class PlanFlowTests: XCTestCase {
         assertAmount("$116", in: window, identifier: "envelope-balance")
         control("close-inspector", in: window).click()
         assertAmount("$97.25", in: window, identifier: "open-flexible")
+    }
+
+    func testHomeShowsFreeToSpendAndOpensAnObligationInThePlan() {
+        continueAfterFailure = false
+        let app = launch(appearance: "light", startPage: "home")
+        let window = app.windows["plan"]
+        // $3,440 received, $1,917.42 spent and $200 saved leave $1,322.58.
+        // Groceries still need $371.58 and the two goals $150.
+        assertAmount("$801", in: window, identifier: "free-to-spend")
+        assertAmount("$1,322.58", in: window, identifier: "home-cash")
+        attach(window, named: "Home")
+
+        let japan = control("obligation-japan", in: window)
+        XCTAssertTrue(japan.waitForExistence(timeout: 3))
+        japan.click()
+        assertAmount("$1,320", in: window, identifier: "envelope-balance")
     }
 
     func testSmallWindowDismissesInspectorWithEscape() {
@@ -824,9 +840,10 @@ final class PlanFlowTests: XCTestCase {
         XCTAssertTrue(control("envelope-balance", in: window).waitForNonExistence(timeout: 3))
     }
 
-    private func launch(appearance: String, sampleHousehold: Bool = false) -> XCUIApplication {
+    private func launch(appearance: String, sampleHousehold: Bool = false, startPage: String = "plan") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-TritonUITest", "YES", "-TritonAppearance", appearance, "-ApplePersistenceIgnoreState", "YES"]
+        app.launchArguments = ["-TritonUITest", "YES", "-TritonAppearance", appearance, "-ApplePersistenceIgnoreState", "YES",
+                               "-TritonStartPage", startPage]
         if sampleHousehold { app.launchArguments.append("-TritonSampleHousehold") }
         app.launch()
         let window = app.windows["plan"]

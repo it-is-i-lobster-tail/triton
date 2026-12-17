@@ -195,6 +195,15 @@ final class Budget {
     func isPlanning(_ date: Date) -> Bool { BudgetPeriod.key(for: date, calendar: budgetCalendar) > currentPeriod }
     func isFinished(_ month: BudgetMonth) -> Bool { month.periodKey < currentPeriod }
 
+    /// The month that contains today, whichever month is selected for viewing.
+    var currentMonth: BudgetMonth { months.first { $0.periodKey == currentPeriod } ?? month }
+
+    var cashOutlook: CashOutlook {
+        let current = currentMonth
+        return CashOutlook(months: months, current: current, today: today(),
+                           rollover: rolloverStatus(for: current), calendar: budgetCalendar)
+    }
+
     func rollover(for month: BudgetMonth) -> Decimal? {
         rolloverStatus(for: month, includingTentative: false).confirmedAmount
     }

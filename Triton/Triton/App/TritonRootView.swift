@@ -1,10 +1,17 @@
 import SwiftUI
 
-enum Page: Hashable { case plan, accounts, activity, trends }
+enum Page: Hashable {
+    case home, plan, accounts, activity, trends
+
+    /// Home opens first. UI tests of the other pages pass `-TritonStartPage plan`.
+    static var initial: Page {
+        UserDefaults.standard.string(forKey: "TritonStartPage") == "plan" ? .plan : .home
+    }
+}
 
 struct TritonRootView: View {
     let budget: Budget
-    @State private var selectedPage: Page = .plan
+    @State private var selectedPage = Page.initial
     @State private var disclosures = PlanDisclosures()
     @State private var activityAccountID: UUID?
     @State private var activityHistoryID = UUID()
@@ -19,6 +26,7 @@ struct TritonRootView: View {
     @State private var calendarError: String?
 
     @State private var detail: PlanDetail?
+    @State private var pendingPocket: Pocket?
     private var selection: Pocket? {
         if case .pocket(let pocket) = detail { return pocket }
         return nil
@@ -42,13 +50,18 @@ struct TritonRootView: View {
 
     var body: some View {
         TabView(selection: Binding(get: { selectedPage }, set: selectPage)) {
+            Tab("Home", systemImage: "house", value: Page.home) {
+                HomeView(budget: budget, open: openFromHome)
+            }
+            .customizationID("com.brendonstanley.Triton.tabs.home")
+            .accessibilityIdentifier("home-nav")
             Tab("Plan", systemImage: "calendar", value: Page.plan) {
                 PlanMonthPager(budget: budget) { month in
                     planContent(month: month)
                 }
             }
             .customizationID("com.brendonstanley.Triton.tabs.plan")
-            .accessibilityIdentifier("home-nav")
+            .accessibilityIdentifier("plan-nav")
             Tab("Accounts", systemImage: "building.columns", value: Page.accounts) {
                 AccountsView(budget: budget) { account in
                     activityAccountID = account.id
@@ -129,7 +142,8 @@ struct TritonRootView: View {
             get: { calendarError != nil }, set: { if !$0 { calendarError = nil } }
         )) { Button("OK") {} } message: { Text(calendarError ?? "") }
         .onChange(of: budget.month.periodKey) {
-            detail = nil
+            detail = pendingPocket.map(PlanDetail.pocket)
+            pendingPocket = nil
             sheet = nil
             if let activityPurchaseID, budget.purchase(withID: activityPurchaseID) == nil {
                 self.activityPurchaseID = nil
@@ -144,6 +158,28 @@ struct TritonRootView: View {
         activityPurchaseID = purchase.id
         activityHistoryID = UUID()
         selectPage(.activity)
+    }
+
+    private func openFromHome(_ destination: HomeDestination) {
+        switch destination {
+        case .accounts:
+            selectPage(.accounts)
+        case .transactions:
+            budget.selectMonth(budget.currentMonth.periodKey)
+            activityAccountID = nil
+            activityHistoryID = UUID()
+            selectPage(.activity)
+        case let .plan(period, pocket):
+            if let pocket { disclosures[period].expanded.insert(pocket.group) }
+            if period == budget.month.periodKey {
+                detail = pocket.map(PlanDetail.pocket)
+            } else {
+                // Changing the month clears the inspector, so the envelope opens after the change.
+                pendingPocket = pocket
+                budget.selectMonth(period)
+            }
+            selectPage(.plan)
+        }
     }
 
     private func selectPage(_ page: Page) {
@@ -253,7 +289,7 @@ struct TritonRootView: View {
             }
         }
         let months = selectedPage == .activity ? budget.transactionMonths : budget.months
-        if budget.months.count > 1 {
+        if budget.months.count > 1, selectedPage != .home {
             ToolbarItem {
                 Picker("Budget year", selection: Binding(get: { budget.year },
                                                          set: { budget.selectYear($0, among: months) })) {
