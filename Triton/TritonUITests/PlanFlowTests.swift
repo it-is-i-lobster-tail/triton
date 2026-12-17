@@ -207,7 +207,7 @@ final class PlanFlowTests: XCTestCase {
         let app = launch(appearance: "light")
         let addPurchase = control("new-purchase", in: app)
         XCTAssertFalse(addPurchase.exists)
-        control("activity-nav", in: app).click()
+        sidebarItem("Transactions", in: app).click()
         XCTAssertTrue(addPurchase.waitForExistence(timeout: 5))
         app.typeKey("n", modifierFlags: .command)
         let notes = control("purchase-notes", in: app)
@@ -274,7 +274,7 @@ final class PlanFlowTests: XCTestCase {
     func testClickingFilterBackgroundEndsFieldEditing() {
         continueAfterFailure = false
         let window = launch(appearance: "light").windows["plan"]
-        control("activity-nav", in: window).click()
+        sidebarItem("Transactions", in: window).click()
         window.buttons["Filter"].click()
         let heading = window.staticTexts["Filters"]
         let blankSpace = heading.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
@@ -302,7 +302,7 @@ final class PlanFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = launch(appearance: "light")
         let window = app.windows["plan"]
-        control("activity-nav", in: window).click()
+        sidebarItem("Transactions", in: window).click()
         window.buttons["Filter"].click()
         let coffee = window.buttons["Coffee"]
         coffee.click()
@@ -331,7 +331,7 @@ final class PlanFlowTests: XCTestCase {
         continueAfterFailure = false
         let window = launch(appearance: "light").windows["plan"]
         resize(window, width: 1040, height: 550)
-        control("activity-nav", in: window).click()
+        sidebarItem("Transactions", in: window).click()
         window.buttons["Filter"].click()
         let done = window.buttons["Done"]
         let search = window.textFields["Search categories"]
@@ -422,7 +422,7 @@ final class PlanFlowTests: XCTestCase {
         XCTAssertTrue(window.waitForExistence(timeout: 8))
         assertAmount("$290", in: window, identifier: "open-flexible")
         attach(window, named: "Monthly plan - dark")
-        window.buttons["open-flexible"].click()
+        control("open-flexible", in: window).click()
         window.buttons["envelope-dates"].click()
         assertAmount("$116", in: window, identifier: "envelope-balance")
         attach(window, named: "Dates inspector - dark")
@@ -432,11 +432,11 @@ final class PlanFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = launch(appearance: "light")
         let window = app.windows["plan"]
-        XCTAssertTrue(control("plan-nav", in: window).isHittable)
-        XCTAssertTrue(control("activity-nav", in: window).isHittable)
+        XCTAssertTrue(sidebarItem("Plan", in: window).isHittable)
+        XCTAssertTrue(sidebarItem("Transactions", in: window).isHittable)
         assertAmount("$3,440", in: window, identifier: "monthly-allowance")
-        XCTAssertFalse(control("income-nav", in: window).exists)
-        let income = window.buttons["open-income"]
+        XCTAssertFalse(sidebarItem("Income", in: window).exists)
+        let income = control("open-income", in: window)
         scrollPlanDown(in: window)
         XCTAssertTrue(income.waitForExistence(timeout: 3))
         XCTAssertLessThan(window.staticTexts["Total Expenses"].frame.minY, income.frame.minY)
@@ -487,7 +487,7 @@ final class PlanFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = launch(appearance: "light")
         let window = app.windows["plan"]
-        control("accounts-nav", in: window).click()
+        sidebarItem("Accounts", in: window).click()
 
         let editButtons = window.buttons.matching(identifier: "edit-account")
         func account(_ name: String) -> XCUIElement {
@@ -534,7 +534,7 @@ final class PlanFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = launch(appearance: "dark", sampleHousehold: true)
         let window = app.windows["plan"]
-        control("accounts-nav", in: window).click()
+        sidebarItem("Accounts", in: window).click()
         let checking = window.buttons["View Bank of Rosie Checking transactions"]
         XCTAssertTrue(checking.waitForExistence(timeout: 3))
         checking.click()
@@ -683,7 +683,7 @@ final class PlanFlowTests: XCTestCase {
         let app = launch(appearance: "light", sampleHousehold: true)
         let window = app.windows["plan"]
         let month = control("budget-month", in: window)
-        let income = window.buttons["open-income"]
+        let income = control("open-income", in: window)
         let paychecks = window.buttons["envelope-paychecks"]
         scrollPlanDown(in: window)
         assertAmount("$144.66 short", in: window, identifier: "plan-grand-total")
@@ -749,7 +749,7 @@ final class PlanFlowTests: XCTestCase {
         assertAmount("$89", in: window, identifier: "open-flexible")
         attach(window, named: "Monthly plan - light")
 
-        window.buttons["open-flexible"].click()
+        control("open-flexible", in: window).click()
         XCTAssertTrue(dates.waitForExistence(timeout: 3))
         dates.click()
         assertAmount("$116", in: window, identifier: "envelope-balance")
@@ -787,7 +787,7 @@ final class PlanFlowTests: XCTestCase {
         control("close-inspector", in: window).click()
         assertAmount("$97.25", in: window, identifier: "open-flexible")
 
-        control("activity-nav", in: window).click()
+        sidebarItem("Transactions", in: window).click()
         let purchase = window.buttons.matching(
             NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", "Sunday bakery", "Sunday bakery")
         ).firstMatch
@@ -797,9 +797,9 @@ final class PlanFlowTests: XCTestCase {
         app.buttons["Everyday treats"].click()
         window.buttons["Done"].click()
 
-        control("plan-nav", in: window).click()
+        sidebarItem("Plan", in: window).click()
         if !dates.exists {
-            window.buttons["open-flexible"].click()
+            control("open-flexible", in: window).click()
         }
         dates.click()
         assertAmount("$116", in: window, identifier: "envelope-balance")
@@ -823,6 +823,20 @@ final class PlanFlowTests: XCTestCase {
         assertAmount("$1,320", in: window, identifier: "envelope-balance")
     }
 
+    func testHomeFitsTheSampleHouseholdInDarkAndCompactWindows() {
+        continueAfterFailure = false
+        let app = launch(appearance: "dark", sampleHousehold: true, startPage: "home")
+        let window = app.windows["plan"]
+        XCTAssertTrue(control("free-to-spend", in: window).waitForExistence(timeout: 5))
+        XCTAssertTrue(control("home-month-december", in: window).exists)
+        attach(window, named: "Home - dark")
+
+        resize(window, width: 780, height: 690)
+        XCTAssertTrue(control("free-to-spend", in: window).isHittable)
+        XCTAssertTrue(control("obligation-housing", in: window).exists)
+        attach(window, named: "Home - compact")
+    }
+
     func testSmallWindowDismissesInspectorWithEscape() {
         continueAfterFailure = false
         let app = launch(appearance: "light")
@@ -832,7 +846,7 @@ final class PlanFlowTests: XCTestCase {
         defer { resize(window, width: 1040, height: 690) }
         XCTAssertLessThanOrEqual(window.frame.width, 800)
         XCTAssertLessThanOrEqual(window.frame.height, 600)
-        window.buttons["open-flexible"].click()
+        control("open-flexible", in: window).click()
         window.buttons["envelope-dates"].click()
         assertAmount("$116", in: window, identifier: "envelope-balance")
         attach(window, named: "Dates inspector - compact")
@@ -859,6 +873,11 @@ final class PlanFlowTests: XCTestCase {
         let destination = window.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: width - 2, dy: height - 2))
         corner.click(forDuration: 0.3, thenDragTo: destination)
+    }
+
+    /// Sidebar rows carry no identifier from `Tab.accessibilityIdentifier`, so find them by title.
+    private func sidebarItem(_ title: String, in container: XCUIElement) -> XCUIElement {
+        container.outlines["Sidebar"].staticTexts.matching(NSPredicate(format: "value == %@", title)).firstMatch
     }
 
     private func control(_ identifier: String, in container: XCUIElement) -> XCUIElement {
