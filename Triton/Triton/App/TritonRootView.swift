@@ -162,8 +162,6 @@ struct TritonRootView: View {
 
     private func openFromHome(_ destination: HomeDestination) {
         switch destination {
-        case .accounts:
-            selectPage(.accounts)
         case .transactions:
             budget.selectMonth(budget.currentMonth.periodKey)
             activityAccountID = nil
