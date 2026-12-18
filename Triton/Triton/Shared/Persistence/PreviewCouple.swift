@@ -108,6 +108,10 @@ extension Budget {
             let period = BudgetPeriod.utc.date(byAdding: .month, value: months, to: budget.planningStart)
             budget.setGoalPlan(GoalPlan(rule: .fixed(item.planned), deadline: period), for: .stored(item.id))
         }
+        // The couple reviewed each finished month, so what is left carries over from August on.
+        for month in budget.months.sorted(by: { $0.periodKey < $1.periodKey }) where budget.isFinished(month) {
+            _ = budget.closeMonth(month, reviewing: budget.reviewTotals(for: month))
+        }
         return budget
     }
 }

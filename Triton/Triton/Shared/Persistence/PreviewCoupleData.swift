@@ -3,18 +3,18 @@
 extension PreviewCouple {
     static let envelopes: [Envelope] = [
         Envelope(id: "housing", title: "Rent", group: .essentials, symbol: "house", planned: 145000, target: nil, startingBalance: 0, deadline: nil),
-        Envelope(id: "custom-couple-renters-insurance", title: "Renter’s insurance", group: .essentials, symbol: "shield", planned: 1500, target: nil, startingBalance: 0, deadline: nil),
+        Envelope(id: "custom-couple-renters-insurance", title: "Renter’s insurance", group: .essentials, symbol: "shield", planned: 1425, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "transportation", title: "Car payment", group: .essentials, symbol: "car", planned: 43500, target: nil, startingBalance: 0, deadline: nil),
-        Envelope(id: "custom-couple-streaming", title: "Streaming TV", group: .essentials, symbol: "tv", planned: 1800, target: nil, startingBalance: 0, deadline: nil),
-        Envelope(id: "custom-couple-internet", title: "Internet", group: .essentials, symbol: "wifi", planned: 6500, target: nil, startingBalance: 0, deadline: nil),
-        Envelope(id: "carInsurance", title: "Car insurance", group: .essentials, symbol: "shield", planned: 19000, target: nil, startingBalance: 0, deadline: nil),
-        Envelope(id: "custom-couple-music", title: "Music", group: .essentials, symbol: "music.note", planned: 1700, target: nil, startingBalance: 0, deadline: nil),
+        Envelope(id: "custom-couple-streaming", title: "Streaming TV", group: .essentials, symbol: "tv", planned: 1799, target: nil, startingBalance: 0, deadline: nil),
+        Envelope(id: "custom-couple-internet", title: "Internet", group: .essentials, symbol: "wifi", planned: 6499, target: nil, startingBalance: 0, deadline: nil),
+        Envelope(id: "carInsurance", title: "Car insurance", group: .essentials, symbol: "shield", planned: 18912, target: nil, startingBalance: 0, deadline: nil),
+        Envelope(id: "custom-couple-music", title: "Music", group: .essentials, symbol: "music.note", planned: 1699, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "utilities", title: "Electricity", group: .essentials, symbol: "bolt", planned: 9000, target: nil, startingBalance: 0, deadline: nil),
-        Envelope(id: "phoneBill", title: "Phone (2 lines)", group: .essentials, symbol: "iphone", planned: 10000, target: nil, startingBalance: 0, deadline: nil),
+        Envelope(id: "phoneBill", title: "Phone (2 lines)", group: .essentials, symbol: "iphone", planned: 9986, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "custom-couple-student-loan", title: "Student loan", group: .essentials, symbol: "graduationcap", planned: 28500, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "groceries", title: "Groceries", group: .essentials, symbol: "basket", planned: 72500, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "gas", title: "Gas", group: .essentials, symbol: "fuelpump", planned: 15000, target: nil, startingBalance: 0, deadline: nil),
-        Envelope(id: "custom-couple-household", title: "Household supplies", group: .essentials, symbol: "cart", planned: 6000, target: nil, startingBalance: 0, deadline: nil),
+        Envelope(id: "custom-couple-household", title: "Household supplies", group: .essentials, symbol: "cart", planned: 6180, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "custom-couple-medical", title: "Medical & pharmacy", group: .essentials, symbol: "cross.case", planned: 5000, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "custom-couple-car-maintenance", title: "Car maintenance", group: .essentials, symbol: "wrench.and.screwdriver", planned: 5000, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "barsAndRestaurants", title: "Dining out", group: .flexible, symbol: "fork.knife", planned: 40000, target: nil, startingBalance: 0, deadline: nil),
@@ -29,9 +29,11 @@ extension PreviewCouple {
         Envelope(id: "custom-couple-holidays", title: "Holiday travel & gifts", group: .savings, symbol: "sparkles", planned: 30000, target: 150000, startingBalance: 30000, deadline: (2026, 12)),
         Envelope(id: "paychecks", title: "Jordan’s paycheck", group: .income, symbol: "briefcase", planned: 368500, target: nil, startingBalance: 0, deadline: nil),
         Envelope(id: "otherIncome", title: "Sam’s paycheck", group: .income, symbol: "banknote", planned: 331500, target: nil, startingBalance: 0, deadline: nil),
+        Envelope(id: "custom-couple-starting-balance", title: "Starting balance", group: .income, symbol: "building.columns", planned: 0, target: nil, startingBalance: 0, deadline: nil),
     ]
 
     static let entries: [Entry] = [
+        Entry(month: 8, day: 1, envelope: "custom-couple-starting-balance", merchant: "Opening balance", cents: 350000, note: "Already in checking before August"),
         Entry(month: 8, day: 1, envelope: "paychecks", merchant: "Direct deposit – Brightline Health", cents: 184250, note: nil),
         Entry(month: 8, day: 1, envelope: "housing", merchant: "Maple Court Apartments", cents: 145000, note: nil),
         Entry(month: 8, day: 2, envelope: "emergency", merchant: "Ally Bank", cents: 125000, note: nil),

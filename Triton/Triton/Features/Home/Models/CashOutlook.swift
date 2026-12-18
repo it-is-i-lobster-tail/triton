@@ -112,7 +112,7 @@ struct CashOutlook {
             .planBalance(including: rollover)
         cash = cashLeft
 
-        let usualDays = Self.usualDays(in: past.reversed() + [current], calendar: calendar)
+        let usualDays = Self.usualDays(newestPast: Array(past.reversed()), current: current, calendar: calendar)
         let owed = Self.obligations(in: current, amounts: nil, usualDays: usualDays, calendar: calendar)
         billsDue = owed.filter { $0.kind == .bill }.reduce(0) { $0 + $1.remaining }
         goalsDue = owed.filter { $0.kind == .goal }.reduce(0) { $0 + $1.remaining }
@@ -224,20 +224,29 @@ struct CashOutlook {
         return Everyday(lines: lines, historyMonths: historyMonths)
     }
 
-    /// A bill has a usual day when one payment made up most of its envelope the last time it was paid.
-    /// Envelopes such as groceries are spread over the month and stay due by its end.
-    private static func usualDays(in newestFirst: [BudgetMonth], calendar: Calendar) -> [Pocket: Int] {
-        var days: [Pocket: Int] = [:]
-        for month in newestFirst {
-            for envelope in month.envelopes where envelope.pocket.group == .essentials && days[envelope.pocket] == nil {
+    /// A bill has a usual day when one payment made up most of its envelope in each of the last three
+    /// months, always within a few days of the same day. Without a finished month, this month decides.
+    /// Envelopes such as groceries are spread over the month, and occasional purchases such as household
+    /// supplies or a car repair move around, so both stay due by the month's end.
+    private static func usualDays(newestPast: [BudgetMonth], current: BudgetMonth, calendar: Calendar) -> [Pocket: Int] {
+        let window = newestPast.isEmpty ? [current] : Array(newestPast.prefix(3))
+        var votes: [Pocket: [Int]] = [:]
+        for (index, month) in window.enumerated() {
+            for envelope in month.envelopes where envelope.pocket.group == .essentials {
                 let purchases = envelope.transactions.filter(\.isPurchase)
                 guard let largest = purchases.max(by: { $0.cents < $1.cents }) else { continue }
                 let total = purchases.reduce(0) { $0 + $1.cents }
-                // A spread-out envelope decides this as firmly as a single bill does.
-                days[envelope.pocket] = largest.cents * 2 >= total ? calendar.component(.day, from: largest.date) : 0
+                var list = votes[envelope.pocket] ?? Array(repeating: 0, count: window.count)
+                // A spread-out month, or one without a payment, counts against a usual day.
+                list[index] = largest.cents * 2 >= total ? calendar.component(.day, from: largest.date) : 0
+                votes[envelope.pocket] = list
             }
         }
-        return days.filter { $0.value > 0 }
+        return votes.compactMapValues { days in
+            guard let latest = days.first, latest > 0,
+                  days.allSatisfy({ $0 > 0 && abs($0 - latest) <= 3 }) else { return nil }
+            return latest
+        }
     }
 
     private static func obligations(in month: BudgetMonth, amounts: [Pocket: Int]?, usualDays: [Pocket: Int],
@@ -252,8 +261,11 @@ struct CashOutlook {
             guard amount > 0 else { return nil }
             let usualDay = pocket.group == .essentials ? usualDays[pocket] : nil
             let due = usualDay.flatMap { calendar.date(byAdding: .day, value: min($0, dayCount) - 1, to: interval.start) }
+            // A bill paid in one payment is settled once that payment lands, even if it came in under the plan.
+            let paid = max(0, envelope.progress)
+            let covered = due != nil && paid * 2 >= amount ? max(paid, amount) : paid
             return Obligation(pocket: pocket, period: month.periodKey, kind: pocket.group == .savings ? .goal : .bill,
-                              amount: amount, covered: max(0, envelope.progress), due: due ?? lastDay,
+                              amount: amount, covered: covered, due: due ?? lastDay,
                               followsUsualDay: due != nil, isEstimate: amounts != nil)
         }.sorted { ($0.due, $0.pocket.title) < ($1.due, $1.pocket.title) }
     }

@@ -40,18 +40,18 @@
   },
   "envelopes": [
     { "id": "rent", "name": "Rent", "group": "nonDiscretionary", "plannedCents": 145000, "dueDay": 1 },
-    { "id": "rentersInsurance", "name": "Renter's insurance", "group": "nonDiscretionary", "plannedCents": 1500, "dueDay": 3 },
+    { "id": "rentersInsurance", "name": "Renter's insurance", "group": "nonDiscretionary", "plannedCents": 1425, "dueDay": 3 },
     { "id": "carPayment", "name": "Car payment", "group": "nonDiscretionary", "plannedCents": 43500, "dueDay": 5 },
-    { "id": "streaming", "name": "Streaming TV", "group": "nonDiscretionary", "plannedCents": 1800, "dueDay": 8 },
-    { "id": "internet", "name": "Internet", "group": "nonDiscretionary", "plannedCents": 6500, "dueDay": 9 },
-    { "id": "carInsurance", "name": "Car insurance", "group": "nonDiscretionary", "plannedCents": 19000, "dueDay": 12 },
-    { "id": "music", "name": "Music", "group": "nonDiscretionary", "plannedCents": 1700, "dueDay": 14 },
+    { "id": "streaming", "name": "Streaming TV", "group": "nonDiscretionary", "plannedCents": 1799, "dueDay": 8 },
+    { "id": "internet", "name": "Internet", "group": "nonDiscretionary", "plannedCents": 6499, "dueDay": 9 },
+    { "id": "carInsurance", "name": "Car insurance", "group": "nonDiscretionary", "plannedCents": 18912, "dueDay": 12 },
+    { "id": "music", "name": "Music", "group": "nonDiscretionary", "plannedCents": 1699, "dueDay": 14 },
     { "id": "electric", "name": "Electricity", "group": "nonDiscretionary", "plannedCents": 9000, "dueDay": 20 },
-    { "id": "phoneBill", "name": "Phone (2 lines)", "group": "nonDiscretionary", "plannedCents": 10000, "dueDay": 22 },
+    { "id": "phoneBill", "name": "Phone (2 lines)", "group": "nonDiscretionary", "plannedCents": 9986, "dueDay": 22 },
     { "id": "studentLoan", "name": "Student loan", "group": "nonDiscretionary", "plannedCents": 28500, "dueDay": 25 },
     { "id": "groceries", "name": "Groceries", "group": "nonDiscretionary", "plannedCents": 72500 },
     { "id": "gas", "name": "Gas", "group": "nonDiscretionary", "plannedCents": 15000 },
-    { "id": "household", "name": "Household supplies", "group": "nonDiscretionary", "plannedCents": 6000 },
+    { "id": "household", "name": "Household supplies", "group": "nonDiscretionary", "plannedCents": 6180 },
     { "id": "medical", "name": "Medical & pharmacy", "group": "nonDiscretionary", "plannedCents": 5000 },
     { "id": "carMaintenance", "name": "Car maintenance", "group": "nonDiscretionary", "plannedCents": 5000 },
     { "id": "diningOut", "name": "Dining out", "group": "discretionary", "plannedCents": 40000 },
@@ -83,13 +83,15 @@
       "goal": { "targetCents": 150000, "startingBalanceCents": 30000, "dueDate": "2026-12-15" }
     },
     { "id": "jordanPaycheck", "name": "Jordan's paycheck", "group": "income", "plannedCents": 368500 },
-    { "id": "samPaycheck", "name": "Sam's paycheck", "group": "income", "plannedCents": 331500 }
+    { "id": "samPaycheck", "name": "Sam's paycheck", "group": "income", "plannedCents": 331500 },
+    { "id": "startingBalance", "name": "Starting balance", "group": "income", "plannedCents": 0, "note": "Money already in checking on July 31 (openingCheckingBalanceCents), received once in August so later months carry it over." }
   ],
   "months": [
     {
       "month": "2026-08",
       "name": "August 2026",
       "transactions": [
+        { "envelopeId": "startingBalance", "day": 1, "merchant": "Opening balance", "amountCents": 350000, "note": "Already in checking before August" },
         { "envelopeId": "jordanPaycheck", "day": 1, "merchant": "Direct deposit – Brightline Health", "amountCents": 184250 },
         { "envelopeId": "rent", "day": 1, "merchant": "Maple Court Apartments", "amountCents": 145000 },
         { "envelopeId": "emergencyFund", "day": 2, "merchant": "Ally Bank", "amountCents": 125000 },

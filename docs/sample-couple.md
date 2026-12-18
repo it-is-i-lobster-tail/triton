@@ -17,18 +17,18 @@
 | Envelope | Group | Planned / month | Due day | Benchmark |
 |---|---|---:|---:|---|
 | Rent | nonDiscretionary | $1,450.00 | 1 | National 1BR median rent $1,208 (S3) and $1,526 (S4) |
-| Renter's insurance | nonDiscretionary | $15.00 | 3 | estimate |
+| Renter's insurance | nonDiscretionary | $14.25 | 3 | estimate |
 | Car payment | nonDiscretionary | $435.00 | 5 | Average used-car payment $551 (S5) |
-| Streaming TV | nonDiscretionary | $18.00 | 8 | estimate |
-| Internet | nonDiscretionary | $65.00 | 9 | Average internet bill $68.36 (S9) |
-| Car insurance | nonDiscretionary | $190.00 | 12 | Full coverage $240 (S6); ages 25–34 vehicle insurance $166 (S1) |
-| Music | nonDiscretionary | $17.00 | 14 | estimate |
+| Streaming TV | nonDiscretionary | $17.99 | 8 | estimate |
+| Internet | nonDiscretionary | $64.99 | 9 | Average internet bill $68.36 (S9) |
+| Car insurance | nonDiscretionary | $189.12 | 12 | Full coverage $240 (S6); ages 25–34 vehicle insurance $166 (S1) |
+| Music | nonDiscretionary | $16.99 | 14 | estimate |
 | Electricity | nonDiscretionary | $90.00 | 20 | Average residential bill $144 (S8); ages 25–34 electricity $138 (S1) |
-| Phone (2 lines) | nonDiscretionary | $100.00 | 22 | Cell phone $57.96 per plan (S9) |
+| Phone (2 lines) | nonDiscretionary | $99.86 | 22 | Cell phone $57.96 per plan (S9) |
 | Student loan | nonDiscretionary | $285.00 | 25 | Average student loan payment $434 (S12) |
 | Groceries | nonDiscretionary | $725.00 | — | Couple, USDA thrifty $632 (S11), low-cost $657 and moderate $813 (S10) |
 | Gas | nonDiscretionary | $150.00 | — | Regular gas $3.366/gal (S7); ages 25–34 gasoline $206 (S1) |
-| Household supplies | nonDiscretionary | $60.00 | — | estimate |
+| Household supplies | nonDiscretionary | $61.80 | — | estimate |
 | Medical & pharmacy | nonDiscretionary | $50.00 | — | Ages 25–34 healthcare incl. premiums $362 (S1) |
 | Car maintenance | nonDiscretionary | $50.00 | — | estimate |
 | Dining out | discretionary | $400.00 | — | Ages 25–34 food away from home $377 (S1) |
@@ -43,10 +43,12 @@
 | Holiday travel & gifts | savingGoals | $300.00 | — | estimate |
 | Jordan's paycheck | income | $3,685.00 | — | Median weekly earnings ages 25–34 $1,173 (S2) |
 | Sam's paycheck | income | $3,315.00 | — | Ages 25–34 income before taxes $115,828 per household (S1) |
+| Starting balance | income | $0.00 (once: $3,500 in August) | — | The $3,500 already in checking on July 31 |
 | **Subtotal nonDiscretionary** | | $3,700.00 | | |
 | **Subtotal discretionary** | | $990.00 | | |
 | **Subtotal savingGoals** | | $2,310.00 | | |
 | **Subtotal income** | | $7,000.00 | | |
+| **Note** | | Fixed bills are planned at their exact charge so a paid bill shows as paid; the cents saved went to Household supplies. | | |
 | **Check** | | Spending + savings $7,000.00 = take-home $7,000.00 (0% difference) | | |
 
 ## What happens Aug–Nov 2026

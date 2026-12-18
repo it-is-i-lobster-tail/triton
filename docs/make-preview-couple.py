@@ -39,6 +39,7 @@ POCKETS = {
     "holidays": ("custom-couple-holidays", "sparkles"),
     "jordanPaycheck": ("paychecks", "briefcase"),
     "samPaycheck": ("otherIncome", "banknote"),
+    "startingBalance": ("custom-couple-starting-balance", "building.columns"),
 }
 GROUPS = {"nonDiscretionary": "essentials", "discretionary": "flexible", "savingGoals": "savings", "income": "income"}
 
