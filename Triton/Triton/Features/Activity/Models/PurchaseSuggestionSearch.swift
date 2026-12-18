@@ -1,8 +1,6 @@
 import Foundation
 
 enum PurchaseSuggestionSearch {
-    static let spendingPockets = Pocket.allCases.filter { $0.group.isSpending }
-
     static func envelopeChoice(_ pocket: Pocket) -> SuggestionChoice {
         SuggestionChoice(id: pocket.rawValue, name: pocket.title, description: pocket.group.title,
                          symbol: pocket.symbol)
@@ -14,7 +12,9 @@ enum PurchaseSuggestionSearch {
                                 symbol: account.kind.symbolName)
     }
 
-    static func funding(for draft: TransactionEvidence, purchases: [Purchase], excluding id: UUID?) -> SuggestionSearch {
+    static func funding(for draft: TransactionEvidence, purchases: [Purchase], envelopes: [Pocket] = Pocket.builtIns,
+                        excluding id: UUID?) -> SuggestionSearch {
+        let spendingPockets = envelopes.filter { $0.group.isSpending }
         let history = purchases.map {
             assignment(for: $0, choiceID: $0.pocket.rawValue, related: $0.category)
         }

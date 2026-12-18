@@ -40,7 +40,7 @@ struct AccountEditor: View {
                 TextField("Display name", text: editing($name))
                     .focused(focus, equals: .displayName)
                     .accessibilityIdentifier("account-display-name")
-                TextField("Institution (optional)", text: editing($institution))
+                TextField("Institution", text: editing($institution), prompt: Text("Optional"))
                     .focused(focus, equals: .institution)
                     .accessibilityIdentifier("account-institution")
                 Picker("Type", selection: editing($kind)) {

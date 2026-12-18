@@ -124,7 +124,7 @@ extension Budget {
         var outgoing = latest.first(where: plansOutgoing).map(amounts) ?? [:]
         var incoming = latest.first(where: plansIncome).map(amounts) ?? [:]
 
-        let savings = Pocket.allCases.filter { $0.group == .savings }
+        let savings = envelopes.filter { $0.group == .savings }
         let goals = rules.orderedGoals(among: savings).compactMap { pocket -> CashFlowPlan.GoalInput? in
             let envelope = current.envelope(pocket)
             let saved = (envelope?.openingBalance ?? 0) - (envelope?.netSpending ?? 0)

@@ -18,6 +18,8 @@ final class Budget {
     private var refundRevision = 0
     private var transferRevision = 0
     private(set) var accounts: [BankAccount]
+    /// Every envelope and income source in this store, archived ones included, in creation order.
+    private(set) var envelopes: [Pocket]
     @ObservationIgnored private var transactionHistories: [Date: UndoManager] = [:]
     private var transactionHistory: UndoManager {
         if let existing = transactionHistories[month.periodKey] { return existing }
@@ -49,6 +51,9 @@ final class Budget {
         self.today = today
         let current = BudgetPeriod.key(for: today(), calendar: calendar)
         currentPeriod = current
+        let definitions = try Self.loadEnvelopeDefinitions(in: context)
+        EnvelopeRegistry.shared.register(definitions)
+        let pockets = definitions.map { Pocket.stored($0.id) }
         let existing = try context.fetch(FetchDescriptor<BudgetMonth>())
         let storedMonths: [BudgetMonth]
         if !existing.isEmpty {
@@ -61,7 +66,8 @@ final class Budget {
             let source = try data.map { try JSONDecoder().decode(LegacyPlan.self, from: $0) } ?? Self.samplePlan
             storedMonths = try Self.importPlans([(Self.monthInterval.start, source)], into: context)
         }
-        let prepared = try BudgetPeriods.prepare(storedMonths, current: current, in: context)
+        let prepared = try BudgetPeriods.prepare(storedMonths, current: current, envelopes: pockets, in: context)
+        envelopes = pockets
         months = prepared
         month = prepared.first { $0.periodKey == current }!
         accounts = try Self.loadAccounts(in: context)
@@ -73,12 +79,31 @@ final class Budget {
         if budgetCalendar != calendar { budgetCalendar = calendar }
         guard current != currentPeriod else { return }
         let existing = try context.fetch(FetchDescriptor<BudgetMonth>())
-        let prepared = try BudgetPeriods.prepare(existing, current: current, in: context)
+        let prepared = try BudgetPeriods.prepare(existing, current: current, envelopes: envelopes, in: context)
         months = prepared
         currentPeriod = current
         if !prepared.contains(where: { $0.periodKey == month.periodKey }) {
             selectMonth(current)
         }
+    }
+
+    /// Adds any missing built-in envelopes, so stores from before custom envelopes keep their names.
+    private static func loadEnvelopeDefinitions(in context: ModelContext) throws -> [Pocket.Definition] {
+        let rows = try context.fetch(FetchDescriptor<EnvelopeDefinition>())
+        let ids = Set(rows.map(\.id))
+        var definitions = rows.map(\.definition)
+        let missing = Pocket.builtInDefinitions.filter { !ids.contains($0.id) }
+        if !missing.isEmpty {
+            for definition in missing {
+                context.insert(EnvelopeDefinition(definition))
+                definitions.append(definition)
+            }
+            do { try context.save() } catch {
+                context.rollback()
+                throw error
+            }
+        }
+        return definitions.sorted { ($0.sortIndex, $0.id) < ($1.sortIndex, $1.id) }
     }
 
     private static func loadAccounts(in context: ModelContext) throws -> [BankAccount] {
@@ -123,7 +148,7 @@ final class Budget {
                 let month = BudgetMonth(start: start, available: source.available)
                 context.insert(month)
                 try importEnvelopes(source, into: context, month: month, accounts: accounts, ids: &ids)
-                month.envelopeSet = BudgetMonth.currentEnvelopeSet
+                month.envelopeSet = BudgetMonth.envelopeSet(for: Pocket.builtIns)
                 return month
             }
             for transfer in transfers {
@@ -143,7 +168,7 @@ final class Budget {
     private static func importEnvelopes(_ source: LegacyPlan, into context: ModelContext, month: BudgetMonth,
                                         accounts: [UUID: BankAccount], ids: inout Set<UUID>) throws {
         var envelopes: [Pocket: EnvelopePlan] = [:]
-        for pocket in Pocket.allCases {
+        for pocket in Pocket.builtIns {
             let saving = source.savings[pocket]
             let row = EnvelopePlan(pocket: pocket, planned: source.monthlyPlans[pocket] ?? 0,
                                    openingBalance: saving?.openingBalance ?? 0, contributed: saving?.contributed ?? 0,
@@ -424,7 +449,7 @@ final class Budget {
     }
 
     func balance(_ group: BudgetGroup) -> Decimal {
-        Pocket.allCases
+        month.envelopes.map(\.pocket)
             .filter { $0.group == group }
             .reduce(0) { $0 + balance($1) }
     }
@@ -433,9 +458,9 @@ final class Budget {
     func changePlan(to cents: Int, for pocket: Pocket) -> Bool {
         guard let row = envelope(pocket), cents >= row.contributed else { return false }
         if pocket.group == .income {
-            let otherExpected = Pocket.allCases
-                .filter { $0.group == .income && $0 != pocket }
-                .reduce(0) { $0 + planned($1) }
+            let otherExpected = month.envelopes
+                .filter { $0.pocket.group == .income && $0.pocket != pocket }
+                .reduce(0) { $0 + $1.planned }
             guard cents <= Int.max - otherExpected else { return false }
         } else {
             let change = cents - planned(pocket)
@@ -755,7 +780,7 @@ final class Budget {
         let target = existing ?? BudgetMonth(start: period, available: 0)
         if existing == nil {
             context.insert(target)
-            target.backfillEnvelopes(in: context)
+            target.backfillEnvelopes(envelopes, in: context)
         }
         guard let envelope = target.envelope(original.envelope.pocket) else {
             context.rollback()
@@ -845,6 +870,92 @@ final class Budget {
         transferRevision &+= 1
         endNoteEditing()
         registerTransactionUndo { _ = $0.replaceTransfer(transfer, with: previous) }
+        return true
+    }
+
+    // MARK: Envelopes
+
+    /// Envelopes that can receive new plans and transactions.
+    var activeEnvelopes: [Pocket] { envelopes.filter { !$0.isArchived } }
+
+    func envelope(withID id: String) -> Pocket? {
+        envelopes.first { $0.rawValue == id }
+    }
+
+    static let maximumEnvelopeTitleLength = 40
+
+    /// Returns a trimmed name, or nil when it is empty, too long or already used by another envelope.
+    func validEnvelopeTitle(_ title: String, excluding pocket: Pocket? = nil) -> String? {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= Self.maximumEnvelopeTitleLength else { return nil }
+        let taken = envelopes.contains { other in
+            other != pocket && other.title.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+        return taken ? nil : trimmed
+    }
+
+    /// Creates an envelope or income source and adds an empty row for it to every budget month.
+    @discardableResult
+    func createEnvelope(title: String, group: BudgetGroup, symbol: String, goalTarget: Int? = nil) -> Pocket? {
+        guard let title = validEnvelopeTitle(title), !symbol.isEmpty,
+              goalTarget.map({ $0 > 0 }) ?? true else { return nil }
+        let definition = Pocket.Definition(id: Pocket.newCustomID(), title: title, group: group, symbol: symbol,
+                                           goalTarget: group == .savings ? goalTarget : nil,
+                                           sortIndex: (envelopes.compactMap { EnvelopeRegistry.shared.definition(for: $0.rawValue)?.sortIndex }.max() ?? -1) + 1)
+        let pocket = Pocket.stored(definition.id)
+        let all = envelopes + [pocket]
+        context.insert(EnvelopeDefinition(definition))
+        do {
+            for month in try context.fetch(FetchDescriptor<BudgetMonth>()) {
+                context.insert(EnvelopePlan(pocket: pocket, planned: 0, openingBalance: 0, contributed: 0, month: month))
+                month.envelopeSet = BudgetMonth.envelopeSet(for: all)
+            }
+        } catch {
+            context.rollback()
+            return nil
+        }
+        guard persist() else { return nil }
+        EnvelopeRegistry.shared.register([definition])
+        envelopes = all
+        return pocket
+    }
+
+    /// Renames an envelope or changes its symbol or goal. Its group stays fixed so that closed
+    /// month reviews keep their totals.
+    @discardableResult
+    func updateEnvelope(_ pocket: Pocket, title: String, symbol: String, goalTarget: Int?) -> Bool {
+        guard let title = validEnvelopeTitle(title, excluding: pocket), !symbol.isEmpty,
+              goalTarget.map({ $0 > 0 }) ?? true else { return false }
+        return changeDefinition(pocket) { row in
+            row.title = title
+            row.symbol = symbol
+            row.goalTarget = row.group == .savings ? goalTarget : nil
+        }
+    }
+
+    /// Archived envelopes leave the pickers and stay visible only in months that hold money or
+    /// transactions for them. Nothing is deleted, and archiving can be undone.
+    @discardableResult
+    func setArchived(_ pocket: Pocket, _ archived: Bool) -> Bool {
+        if archived, pocket.group == .income,
+           !activeEnvelopes.contains(where: { $0 != pocket && $0.group == .income }) { return false }
+        return changeDefinition(pocket) { $0.isArchived = archived }
+    }
+
+    private func changeDefinition(_ pocket: Pocket, _ change: (EnvelopeDefinition) -> Void) -> Bool {
+        let id = pocket.rawValue
+        guard envelopes.contains(pocket),
+              let row = try? context.fetch(FetchDescriptor<EnvelopeDefinition>(predicate: #Predicate { $0.id == id })).first
+        else { return false }
+        change(row)
+        let definition = row.definition
+        guard persist() else { return false }
+        EnvelopeRegistry.shared.register([definition])
+        withMutation(keyPath: \.purchases) {
+            cachedPurchases = nil
+            categorySnapshot = nil
+            inspectedPurchases = nil
+        }
         return true
     }
 

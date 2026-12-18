@@ -31,7 +31,7 @@ final class MonthReviewTests: XCTestCase {
             let november = budget.month
             let purchases = budget.purchases
             let deposits = budget.receipts(for: .paychecks)
-            let allocations = Pocket.allCases.map(budget.planned)
+            let allocations = Pocket.builtIns.map(budget.planned)
             let available = budget.available
             reviewed = budget.reviewTotals(for: november)
             XCTAssertEqual(reviewed.expenses, .init(planned: 420_000, actual: 437_209))
@@ -44,7 +44,7 @@ final class MonthReviewTests: XCTestCase {
             XCTAssertNil(current.reviewedTotals)
             XCTAssertEqual(budget.purchases, purchases)
             XCTAssertEqual(budget.receipts(for: .paychecks), deposits)
-            XCTAssertEqual(Pocket.allCases.map(budget.planned), allocations)
+            XCTAssertEqual(Pocket.builtIns.map(budget.planned), allocations)
             XCTAssertEqual(budget.available, available)
             XCTAssertFalse(budget.canUndoTransaction)
         }

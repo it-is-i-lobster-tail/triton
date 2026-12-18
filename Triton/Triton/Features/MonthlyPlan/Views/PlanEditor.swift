@@ -35,7 +35,7 @@ struct PlanEditor: View {
             Text(title).font(serif(28))
             if mode != .save {
                 Picker("Envelope", selection: $pocket) {
-                    ForEach(Pocket.allCases.filter { $0.group != .income }) { Text($0.title).tag($0) }
+                    ForEach(planChoices) { Text($0.title).tag($0) }
                 }.accessibilityIdentifier("planning-pocket")
                 .onChange(of: pocket) { _, chosen in
                     if mode == .plan { amount = editAmount(budget.planned(chosen)) }
@@ -65,6 +65,11 @@ struct PlanEditor: View {
                     .accessibilityIdentifier("commit-plan")
             }
         }.padding(25).frame(width: 365)
+    }
+
+    private var planChoices: [Pocket] {
+        let choices = budget.activeEnvelopes.filter { $0.group != .income }
+        return choices.contains(pocket) ? choices : choices + [pocket]
     }
 
     private var title: String {

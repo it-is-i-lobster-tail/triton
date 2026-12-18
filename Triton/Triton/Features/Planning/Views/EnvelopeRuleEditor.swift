@@ -330,7 +330,7 @@ struct PlanRulesEditor: View {
         self.budget = budget
         let rules = budget.planningRules
         _floor = State(initialValue: editAmount(rules.floor))
-        _order = State(initialValue: rules.orderedGoals(among: Pocket.allCases.filter { $0.group == .savings }))
+        _order = State(initialValue: rules.orderedGoals(among: budget.activeEnvelopes.filter { $0.group == .savings }))
     }
 
     var body: some View {

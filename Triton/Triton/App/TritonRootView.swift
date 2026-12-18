@@ -104,6 +104,9 @@ struct TritonRootView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($tabCustomization)
         .toolbar { toolbarItems }
+        // The blank window title stretches to push the toolbar controls to the trailing edge, but
+        // it keeps a minimum width that the Transactions controls need, so that page drops it.
+        .toolbar(removing: selectedPage == .activity ? .title : nil)
         .frame(minWidth: 780, minHeight: 535)
         .background {
             if reduceTransparency {
@@ -145,6 +148,15 @@ struct TritonRootView: View {
                 EnvelopeRuleEditor(budget: budget, pocket: pocket)
             case .planRules:
                 PlanRulesEditor(budget: budget)
+            case let .envelope(group, pocket):
+                EnvelopeEditor(budget: budget, group: group, original: pocket) { saved in
+                    if pocket == nil, let saved {
+                        disclosures[budget.month.periodKey].expanded.insert(group)
+                        select(saved)
+                    } else if let saved, saved.isArchived, !budget.month.hasActivity(saved) {
+                        select(nil)
+                    }
+                }
             }
         }
         .preferredColorScheme(scheme)
@@ -217,9 +229,9 @@ struct TritonRootView: View {
     }
 
     private var orderedEnvelopes: [Pocket] {
-        let saved = savedEnvelopeOrder.split(separator: ",").compactMap { Pocket(rawValue: String($0)) }
+        let saved = savedEnvelopeOrder.split(separator: ",").compactMap { budget.envelope(withID: String($0)) }
         var seen = Set<Pocket>()
-        return (saved + Pocket.allCases).filter { seen.insert($0).inserted }
+        return (saved + budget.envelopes).filter { seen.insert($0).inserted }
     }
 
     private func saveEnvelopeOrder(_ pockets: [Pocket]) {
@@ -263,8 +275,9 @@ struct TritonRootView: View {
                                                       close: { select(nil) }, present: { sheet = $0 })
                                 case .group(let group):
                                     BudgetGroupInspector(budget: budget, group: group,
-                                                         pockets: orderedEnvelopes.filter { $0.group == group },
-                                                         close: { select(nil) }) { pocket in
+                                                         pockets: month.visibleEnvelopes(orderedEnvelopes.filter { $0.group == group }),
+                                                         close: { select(nil) },
+                                                         create: { sheet = .envelope(group, nil) }) { pocket in
                                         disclosure.expanded.insert(group)
                                         select(pocket)
                                     }
@@ -306,7 +319,7 @@ struct TritonRootView: View {
                 .labelStyle(.titleAndIcon)
                 .keyboardShortcut("n", modifiers: .command)
                 .accessibilityIdentifier("new-purchase")
-            }
+            }.visibilityPriority(.high)
         }
         if selectedPage == .plan {
             ToolbarItem {
@@ -354,7 +367,8 @@ struct TritonRootView: View {
                 .accessibilityIdentifier("budget-month")
             }.visibilityPriority(.high)
         }
-        transactionHistoryButtons.visibilityPriority(.high)
+        // Undo and Redo may overflow first: the Edit menu and ⌘Z / ⇧⌘Z still reach them.
+        transactionHistoryButtons
         ToolbarItem {
             Menu {
                 Picker("Appearance", selection: $appearance) {

@@ -263,7 +263,7 @@ final class CategorySuggestionTests: XCTestCase {
         let account = PurchaseSuggestionSearch.account(for: draft, purchases: budget.purchases,
                                                        accounts: budget.accounts, excluding: nil)
         let nonSpendingPockets: Set<Pocket> = [.emergency, .japan, .paychecks, .otherIncome]
-        let eligiblePockets = Set(Pocket.allCases).subtracting(nonSpendingPockets)
+        let eligiblePockets = Set(Pocket.builtIns).subtracting(nonSpendingPockets)
         XCTAssertEqual(Set(funding.choices.map(\.id)), Set(eligiblePockets.map(\.rawValue)))
         XCTAssertEqual(Set(account.choices.map(\.id)), Set(budget.accounts.map { $0.id.uuidString }))
         XCTAssertEqual(SuggestionPipeline.merchantSuggestions(for: .init(search: funding, query: "")).first?.id,

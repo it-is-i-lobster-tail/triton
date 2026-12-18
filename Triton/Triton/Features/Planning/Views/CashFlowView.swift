@@ -67,7 +67,7 @@ struct CashFlowView: View {
 
     private var unscheduledBills: [Pocket] {
         let scheduled = budget.planningRules.bills
-        return Pocket.allCases.filter { $0.group.isSpending && scheduled[$0] == nil }
+        return budget.activeEnvelopes.filter { $0.group.isSpending && scheduled[$0] == nil }
     }
 
     private func caption(_ flow: CashFlowPlan.Month) -> String {
