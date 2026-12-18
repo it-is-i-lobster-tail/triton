@@ -111,6 +111,12 @@ private struct FreeToSpendSummary: View {
             }
             .padding(.top, 8)
 
+            let everyday = outlook.months.first?.everyday ?? .none
+            if everyday.remaining > 0 && free > 0 {
+                Text("About \(money(min(Decimal(everyday.remaining), free))) of it usually goes to everyday spending, like \(names(everyday, limit: 2)).")
+                    .font(.caption).foregroundStyle(Ink.muted)
+                    .accessibilityIdentifier("home-everyday-note")
+            }
             if let note = outlook.rollover.tentativeStatus, let amount = outlook.rollover.amount {
                 Text("Includes \(money(amount)) carried over as an estimate. \(note)")
                     .font(.caption).foregroundStyle(Ink.muted)
@@ -147,8 +153,8 @@ private struct ObligationTimeline: View {
     }
 
     private func monthSection(_ month: CashOutlook.Month) -> some View {
-        // This month counts only money already received, so it matches the figure at the top.
-        let onHand = month.cash - Decimal(month.owed)
+        // This month counts only money already received, so it starts from the figure at the top.
+        let onHand = month.spareOnHand
         let leftover = month.isCurrent && onHand >= 0 ? onHand : month.leftover
         let waitsOnIncome = month.isCurrent && onHand < 0 && leftover >= 0
         let name = month.start.formatted(.dateTime.month(.wide))
@@ -179,20 +185,33 @@ private struct ObligationTimeline: View {
                     open(.plan(period: month.period, pocket: obligation.pocket))
                 }
             }
-            if month.obligations.isEmpty {
-                Text("No bills or goals planned.").font(.subheadline).foregroundStyle(Ink.muted)
+            if !month.everyday.lines.isEmpty {
+                EverydayRow(month: month) { open(.plan(period: month.period, pocket: nil)) }
+            }
+            if month.obligations.isEmpty && month.everyday.lines.isEmpty {
+                Text("No bills, goals or everyday spending planned.").font(.subheadline).foregroundStyle(Ink.muted)
                     .padding(.horizontal, 10).padding(.vertical, 8)
             }
         }
     }
 
     private func summary(_ month: CashOutlook.Month) -> String {
+        let everyday = month.everyday
+        var text: String
         if month.isCurrent {
             let expected = month.expectedIncome > 0 ? " and \(money(month.expectedIncome)) still expected" : ""
-            return "\(money(month.cash)) left\(expected), against \(money(month.owed)) still owed."
+            let usual = everyday.remaining > 0 ? " and about \(money(everyday.remaining)) of everyday spending still to come" : ""
+            text = "\(money(month.cash)) left\(expected), against \(money(month.owed)) still owed\(usual)."
+        } else {
+            let usual = everyday.total > 0 ? " and about \(money(everyday.total)) of everyday spending" : ""
+            text = "\(money(month.expectedIncome)) expected income, against \(money(month.owed)) in bills and goals\(usual)."
         }
-        let basis = month.isEstimate ? " This month isn’t planned yet, so it repeats your latest plan." : ""
-        return "\(money(month.expectedIncome)) expected income, against \(money(month.owed)) in bills and goals.\(basis)"
+        if month.isEstimate { text += " This month isn’t planned yet, so it repeats your latest plan." }
+        if everyday.usesHistory {
+            let span = everyday.historyMonths == 1 ? "last month" : "the last \(everyday.historyMonths) months"
+            text += " Where you usually spend more than you plan, it uses your average from \(span)."
+        }
+        return text
     }
 }
 
@@ -241,6 +260,57 @@ private struct ObligationRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("obligation-\(pocket.rawValue)")
     }
+}
+
+/// One row for the month's everyday spending, so the month's total is complete without
+/// listing every small budget.
+private struct EverydayRow: View {
+    let month: CashOutlook.Month
+    let open: () -> Void
+
+    var body: some View {
+        let everyday = month.everyday
+        Button(action: open) {
+            HStack(spacing: 11) {
+                Image(systemName: "cart")
+                    .foregroundStyle(BudgetGroup.flexible.tint)
+                    .frame(width: 30, height: 30)
+                    .background(BudgetGroup.flexible.wash, in: .rect(cornerRadius: 9))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Everyday spending").font(.system(size: 13, weight: .medium))
+                    Text(names(everyday, limit: 3)).font(.caption).foregroundStyle(Ink.muted)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 6)
+                if everyday.remaining == 0 {
+                    Label("Spent", systemImage: "checkmark").font(.caption).foregroundStyle(Ink.muted)
+                } else {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(money(everyday.remaining)).font(.system(size: 13)).monospacedDigit()
+                        if everyday.remaining < everyday.total {
+                            Text("of \(money(everyday.total))").font(.caption).foregroundStyle(Ink.muted)
+                                .monospacedDigit()
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 6).padding(.horizontal, 10)
+        }
+        .buttonStyle(HoverRow())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("everyday-\(month.isCurrent ? "current" : month.start.formatted(.dateTime.month(.wide)).lowercased())")
+        .help(everyday.lines.map { line in
+            "\(line.pocket.title): \(money(line.amount))\(line.isUsual ? ", from what you usually spend" : "")"
+        }.joined(separator: "\n"))
+    }
+}
+
+/// The largest envelopes in a month's everyday spending, such as "Dates, Gas and 2 more".
+private func names(_ everyday: CashOutlook.Everyday, limit: Int) -> String {
+    let titles = everyday.lines.map(\.pocket.title)
+    guard titles.count > limit else { return titles.formatted(.list(type: .and)) }
+    return titles.prefix(limit).joined(separator: ", ") + " and \(titles.count - limit) more"
 }
 
 private struct SpendingSummary: View {

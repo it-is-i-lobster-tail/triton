@@ -34,7 +34,10 @@ final class CashOutlookTests: XCTestCase {
         XCTAssertEqual(november.obligations.map(\.pocket), [.housing, .emergency, .groceries, .japan])
         XCTAssertEqual(november.obligations.map(\.kind), [.bill, .goal, .bill, .goal])
         XCTAssertEqual(november.owed, 52_158)
-        XCTAssertEqual(november.leftover, 96_100)
+        // Dates and Everyday treats still have $116 and $85 of their budgets to go.
+        XCTAssertEqual(november.everyday.remaining, 20_100)
+        XCTAssertEqual(november.leftover, 76_000)
+        XCTAssertEqual(november.spareOnHand, 60_000)
 
         let rent = november.obligations[0]
         XCTAssertTrue(rent.isCovered)
@@ -55,7 +58,8 @@ final class CashOutlookTests: XCTestCase {
             XCTAssertEqual(month.cash, 0)
             XCTAssertEqual(month.expectedIncome, 360_000)
             XCTAssertEqual(month.owed, 255_000)
-            XCTAssertEqual(month.leftover, 105_000)
+            XCTAssertEqual(month.everyday.total, 29_000)
+            XCTAssertEqual(month.leftover, 76_000)
             XCTAssertTrue(month.obligations.allSatisfy(\.isEstimate))
         }
         let rent = try XCTUnwrap(outlook.months[1].obligations.first)
@@ -67,11 +71,58 @@ final class CashOutlookTests: XCTestCase {
         outlook = budget.cashOutlook
         // December's own income replaces the estimate. Its bills still repeat November.
         XCTAssertEqual(outlook.months[1].expectedIncome, 200_000)
-        XCTAssertEqual(outlook.months[1].leftover, -55_000)
+        XCTAssertEqual(outlook.months[1].leftover, -84_000)
         XCTAssertTrue(outlook.months[1].isEstimate)
         XCTAssertEqual(outlook.months[2].expectedIncome, 200_000)
         // The home screen stays on today's month whichever month is selected.
         XCTAssertEqual(outlook.freeToSpend, 80_100)
+    }
+
+    func testEverydayBudgetsCountAgainstEveryMonth() throws {
+        let outlook = Budget.inMemory().cashOutlook
+        let january = try XCTUnwrap(outlook.months.first { calendar.component(.month, from: $0.start) == 1 })
+
+        // Housing and Groceries are listed as bills, so only the budgets that aren't bills add a line.
+        XCTAssertEqual(january.everyday.lines.map(\.pocket), [.dates, .treats])
+        XCTAssertEqual(january.everyday.lines.map(\.amount), [20_000, 9_000])
+        XCTAssertFalse(january.everyday.usesHistory)
+        XCTAssertEqual(january.everyday.historyMonths, 0)
+        // $3,600 of income, $2,550 of bills and goals and $290 of everyday budgets.
+        XCTAssertEqual(january.leftover, 76_000)
+
+        let november = try XCTUnwrap(outlook.months.first)
+        let dates = try XCTUnwrap(november.everyday.lines.first { $0.pocket == .dates })
+        XCTAssertEqual(dates.spent, 8_400)
+        XCTAssertEqual(dates.remaining, 11_600)
+    }
+
+    func testUsualSpendingAboveThePlanCountsFromRecentMonths() throws {
+        let budget = Budget.inMemory(sampleHousehold: true)
+        var december = budget.cashOutlook.months[1]
+
+        XCTAssertEqual(december.everyday.historyMonths, 3)
+        // Transportation is planned at $375 but averaged $476 from August to October, with a car repair in
+        // September. The bill row keeps the plan and everyday spending carries the $101 above it.
+        let transportation = try XCTUnwrap(december.everyday.lines.first { $0.pocket == .transportation })
+        XCTAssertEqual(transportation.amount, 10_100)
+        XCTAssertTrue(transportation.isUsual)
+        XCTAssertEqual(december.obligations.first { $0.pocket == .transportation }?.amount, 37_500)
+        // Video games usually cost less than their $60 budget, so the budget stands.
+        let games = try XCTUnwrap(december.everyday.lines.first { $0.pocket == .videoGames })
+        XCTAssertEqual(games.amount, 6_000)
+        XCTAssertFalse(games.isUsual)
+        // Groceries stay under their plan, so they don't count twice.
+        XCTAssertNil(december.everyday.lines.first { $0.pocket == .groceries })
+        XCTAssertEqual(december.leftover,
+                       Decimal(december.expectedIncome - december.owed - december.everyday.total))
+
+        // A bill on a schedule doesn't come every month, so its past months aren't averaged.
+        let start = budget.planningStart
+        let due = BudgetPeriod.utc.date(byAdding: .month, value: 3, to: start)!
+        XCTAssertTrue(budget.setBillSchedule(BillSchedule(amount: 37_500, nextDue: due, repeatMonths: 6,
+                                                          strategy: .even, anchor: start), for: .transportation))
+        december = budget.cashOutlook.months[1]
+        XCTAssertNil(december.everyday.lines.first { $0.pocket == .transportation })
     }
 
     func testSpendingAndGoalPaceDescribeTheCurrentMonth() {
