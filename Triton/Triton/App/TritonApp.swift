@@ -7,6 +7,9 @@ struct TritonApp: App {
         let process = ProcessInfo.processInfo
         let testing = process.arguments.contains("-TritonUITest") || process.environment["XCTestConfigurationFilePath"] != nil
         #if DEBUG
+        if process.arguments.contains("-TritonPreviewCouple") {
+            return try Budget.previewCouple()
+        }
         if process.arguments.contains("-TritonSampleHousehold") {
             return try Budget(container: TritonSchema.container(inMemory: true), legacyDefaults: nil,
                               sampleHousehold: true, referenceDate: Budget.sampleDate)

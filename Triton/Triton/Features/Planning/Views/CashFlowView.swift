@@ -60,6 +60,7 @@ struct CashFlowView: View {
                     }
                 }
                 .fixedSize()
+                .controlHoverHighlight()
                 .accessibilityIdentifier("add-bill-schedule")
             }
         }
@@ -133,7 +134,7 @@ struct CashFlowView: View {
                         .accessibilityIdentifier("catch-up-\(goal.pocket.rawValue)")
                     }
                     Button("Edit rule") { present(.envelopeRule(goal.pocket)) }
-                        .buttonStyle(.link).foregroundStyle(Ink.forest)
+                        .buttonStyle(.link).foregroundStyle(Ink.forest).inlineActionHover()
                         .accessibilityIdentifier("edit-goal-rule-\(goal.pocket.rawValue)")
                 }
                 .padding(.vertical, 7)
