@@ -929,7 +929,7 @@ final class PlanFlowTests: XCTestCase {
 
     private func launch(appearance: String, sampleHousehold: Bool = false, startPage: String = "plan") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-TritonUITest", "YES", "-TritonAppearance", appearance, "-ApplePersistenceIgnoreState", "YES",
+        app.launchArguments = ["-TritonUITest", "YES", "-Budget.Appearance", appearance, "-ApplePersistenceIgnoreState", "YES",
                                "-TritonStartPage", startPage]
         if sampleHousehold { app.launchArguments.append("-TritonSampleHousehold") }
         app.launch()
