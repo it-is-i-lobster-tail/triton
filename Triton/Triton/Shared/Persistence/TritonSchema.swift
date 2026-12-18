@@ -3,7 +3,8 @@ import SwiftData
 
 enum TritonSchema {
     static let schema = Schema([BankAccount.self, BankTransaction.self, BankTransfer.self,
-                                BudgetMonth.self, EnvelopePlan.self, EnvelopeDefinition.self, SuggestionEvent.self])
+                                BudgetMonth.self, EnvelopePlan.self, EnvelopeDefinition.self, SuggestionEvent.self,
+                                EnvelopeRule.self, HouseholdPlanRule.self])
 
     static func container(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
         let configuration: ModelConfiguration

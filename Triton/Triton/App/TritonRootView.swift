@@ -18,6 +18,11 @@ struct TritonRootView: View {
         _selectedPage = State(initialValue: startPage)
     }
 
+    private enum PlanMode: Hashable {
+        case envelopes, cashFlow
+    }
+
+    @State private var planMode = PlanMode.envelopes
     @State private var disclosures = PlanDisclosures()
     @State private var activityAccountID: UUID?
     @State private var activityHistoryID = UUID()
@@ -139,6 +144,10 @@ struct TritonRootView: View {
                 PlanEditor(budget: budget, pocket: pocket, mode: .save)
             case let .monthReview(month):
                 MonthReviewView(budget: budget, month: month)
+            case let .envelopeRule(pocket):
+                EnvelopeRuleEditor(budget: budget, pocket: pocket)
+            case .planRules:
+                PlanRulesEditor(budget: budget)
             case let .envelope(group, pocket):
                 EnvelopeEditor(budget: budget, group: group, original: pocket) { saved in
                     if pocket == nil, let saved {
@@ -185,7 +194,12 @@ struct TritonRootView: View {
             activityAccountID = nil
             activityHistoryID = UUID()
             selectPage(.activity)
+        case .cashFlow:
+            budget.selectMonth(budget.currentMonth.periodKey)
+            planMode = .cashFlow
+            selectPage(.plan)
         case let .plan(period, pocket):
+            planMode = .envelopes
             if let pocket { disclosures[period].expanded.insert(pocket.group) }
             if period == budget.month.periodKey {
                 detail = pocket.map(PlanDetail.pocket)
@@ -226,7 +240,16 @@ struct TritonRootView: View {
             .map(\.rawValue).joined(separator: ",")
     }
 
+    @ViewBuilder
     private func planContent(month: BudgetMonth) -> some View {
+        if planMode == .cashFlow {
+            CashFlowView(budget: budget, month: month) { sheet = $0 }
+        } else {
+            envelopePlan(month: month)
+        }
+    }
+
+    private func envelopePlan(month: BudgetMonth) -> some View {
         GeometryReader { geometry in
             let disclosure = disclosures[month.periodKey]
             let inspectorWidth = min(348, max(294, geometry.size.width * 0.31))
@@ -297,6 +320,19 @@ struct TritonRootView: View {
                 .keyboardShortcut("n", modifiers: .command)
                 .accessibilityIdentifier("new-purchase")
             }.visibilityPriority(.high)
+        }
+        if selectedPage == .plan {
+            ToolbarItem {
+                Picker("Plan view", selection: $planMode) {
+                    Text("Envelopes").tag(PlanMode.envelopes)
+                    Text("Cash flow").tag(PlanMode.cashFlow)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .accessibilityLabel("Plan view")
+                .accessibilityIdentifier("plan-mode")
+                .help("Switch between envelopes and the month’s cash flow")
+            }
         }
         if selectedPage == .accounts {
             ToolbarItem {
