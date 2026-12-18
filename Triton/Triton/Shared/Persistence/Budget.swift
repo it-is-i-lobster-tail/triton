@@ -39,8 +39,19 @@ final class Budget {
                     sampleHousehold: sampleHousehold, referenceDate: sampleDate)
     }
 
-    init(container: ModelContainer, legacyDefaults: UserDefaults?, sampleHousehold: Bool = false,
-         referenceDate: Date? = nil, clock: @escaping () -> Date = { .now }) throws {
+    enum Seed {
+        case personal
+        case sampleHousehold
+        case fixture(UserDefaults?)
+    }
+
+    convenience init(container: ModelContainer, legacyDefaults: UserDefaults?, sampleHousehold: Bool = false,
+                     referenceDate: Date? = nil, clock: @escaping () -> Date = { .now }) throws {
+        try self.init(container: container, seed: sampleHousehold ? .sampleHousehold : .fixture(legacyDefaults),
+                      referenceDate: referenceDate, clock: clock)
+    }
+
+    init(container: ModelContainer, seed: Seed, referenceDate: Date? = nil, clock: @escaping () -> Date = { .now }) throws {
         self.container = container
         let context = container.mainContext
         self.context = context
@@ -58,19 +69,30 @@ final class Budget {
         let storedMonths: [BudgetMonth]
         if !existing.isEmpty {
             storedMonths = existing
-        } else if sampleHousehold {
-            storedMonths = try Self.importPlans(Self.sampleHouseholdPlans, transfers: Self.sampleHouseholdTransfers,
-                                                into: context)
         } else {
-            let data = legacyDefaults?.data(forKey: "novemberSampleBudget.v1")
-            let source = try data.map { try JSONDecoder().decode(LegacyPlan.self, from: $0) } ?? Self.samplePlan
-            storedMonths = try Self.importPlans([(Self.monthInterval.start, source)], into: context)
+            switch seed {
+            case .personal:
+                let empty = LegacyPlan(accounts: [.manual], purchases: [], receipts: [], monthlyPlans: [:],
+                                       savings: [:], available: 0)
+                storedMonths = try Self.importPlans([(current, empty)], into: context)
+            case .sampleHousehold:
+                storedMonths = try Self.importPlans(Self.sampleHouseholdPlans, transfers: Self.sampleHouseholdTransfers,
+                                                    into: context)
+            case .fixture(let legacyDefaults):
+                let data = legacyDefaults?.data(forKey: "novemberSampleBudget.v1")
+                let source = try data.map { try JSONDecoder().decode(LegacyPlan.self, from: $0) } ?? Self.samplePlan
+                storedMonths = try Self.importPlans([(Self.monthInterval.start, source)], into: context)
+            }
         }
         let prepared = try BudgetPeriods.prepare(storedMonths, current: current, envelopes: pockets, in: context)
         envelopes = pockets
         months = prepared
         month = prepared.first { $0.periodKey == current }!
-        accounts = try Self.loadAccounts(in: context)
+        if case .personal = seed {
+            accounts = try context.fetch(FetchDescriptor<BankAccount>(sortBy: [SortDescriptor(\.name)]))
+        } else {
+            accounts = try Self.loadSampleAccounts(in: context)
+        }
     }
 
     func refreshCalendar() throws {
@@ -106,7 +128,7 @@ final class Budget {
         return definitions.sorted { ($0.sortIndex, $0.id) < ($1.sortIndex, $1.id) }
     }
 
-    private static func loadAccounts(in context: ModelContext) throws -> [BankAccount] {
+    private static func loadSampleAccounts(in context: ModelContext) throws -> [BankAccount] {
         var accounts = try context.fetch(FetchDescriptor<BankAccount>())
         let ids = Set(accounts.map(\.id))
         let starterAccounts = LegacyAccount.rosieAdditionalAccounts

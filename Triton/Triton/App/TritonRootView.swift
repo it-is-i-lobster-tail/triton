@@ -5,7 +5,11 @@ enum Page: Hashable {
 
     /// Home opens first. UI tests of the other pages pass `-TritonStartPage plan`.
     static var initial: Page {
+        #if TRITON_DEV
         UserDefaults.standard.string(forKey: "TritonStartPage") == "plan" ? .plan : .home
+        #else
+        .home
+        #endif
     }
 }
 
@@ -45,9 +49,9 @@ struct TritonRootView: View {
 
     @FocusState private var focusedPocket: Pocket?
     @State private var sheet: PlanSheet?
-    @AppStorage("TritonAppearance") private var appearance = "system"
-    @AppStorage("TritonTabCustomization") private var tabCustomization: TabViewCustomization
-    @AppStorage("TritonEnvelopeOrder") private var savedEnvelopeOrder = ""
+    @AppStorage("Budget.Appearance") private var appearance = "system"
+    @AppStorage("Budget.TabCustomization") private var tabCustomization: TabViewCustomization
+    @AppStorage("Budget.EnvelopeOrder") private var savedEnvelopeOrder = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -305,7 +309,7 @@ struct TritonRootView: View {
             HStack(spacing: 8) {
                 Image("TritonMark").resizable().frame(width: 26, height: 26)
                     .accessibilityHidden(true)
-                Text("Triton").font(serif(23))
+                Text(HouseholdStore.title).font(serif(23))
             }
         }.sharedBackgroundVisibility(.hidden)
         ToolbarSpacer(.flexible)
