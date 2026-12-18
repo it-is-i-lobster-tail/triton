@@ -61,6 +61,8 @@ struct EnvelopeInspector: View {
                 } else {
                     BudgetProgressSummary(actual: budget.progress(pocket), planned: budget.planned(pocket),
                                           group: pocket.group)
+                    PlanningRuleSummary(budget: budget, pocket: pocket) { present(.envelopeRule(pocket)) }
+                        .padding(.top, 12)
                 }
 
                 if isGoal {

@@ -30,6 +30,8 @@ final class Budget {
     }
     private(set) var canUndoTransaction = false
     private(set) var canRedoTransaction = false
+    /// Bumped whenever a planning rule changes, so views that read the cash flow plan refresh.
+    var planningRevision = 0
 
     // Previews and tests use the same schema with a disposable store.
     static func inMemory(sampleHousehold: Bool = false) -> Budget {
@@ -219,6 +221,15 @@ final class Budget {
     }
     func isPlanning(_ date: Date) -> Bool { BudgetPeriod.key(for: date, calendar: budgetCalendar) > currentPeriod }
     func isFinished(_ month: BudgetMonth) -> Bool { month.periodKey < currentPeriod }
+
+    /// The month that contains today, whichever month is selected for viewing.
+    var currentMonth: BudgetMonth { months.first { $0.periodKey == currentPeriod } ?? month }
+
+    var cashOutlook: CashOutlook {
+        let current = currentMonth
+        return CashOutlook(months: months, current: current, today: today(),
+                           rollover: rolloverStatus(for: current), calendar: budgetCalendar)
+    }
 
     func rollover(for month: BudgetMonth) -> Decimal? {
         rolloverStatus(for: month, includingTentative: false).confirmedAmount
