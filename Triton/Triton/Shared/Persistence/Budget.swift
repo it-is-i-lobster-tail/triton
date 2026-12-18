@@ -228,7 +228,8 @@ final class Budget {
     var cashOutlook: CashOutlook {
         let current = currentMonth
         return CashOutlook(months: months, current: current, today: today(),
-                           rollover: rolloverStatus(for: current), calendar: budgetCalendar)
+                           rollover: rolloverStatus(for: current), scheduled: Set(planningRules.bills.keys),
+                           calendar: budgetCalendar)
     }
 
     func rollover(for month: BudgetMonth) -> Decimal? {
