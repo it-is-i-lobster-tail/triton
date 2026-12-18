@@ -42,6 +42,7 @@ struct RefundEditor: View {
                 if original != nil {
                     Button("View Original Purchase") { showPurchase(purchase) }
                         .buttonStyle(.link)
+                        .inlineActionHover()
                         .accessibilityIdentifier("view-refund-purchase")
                 }
             }

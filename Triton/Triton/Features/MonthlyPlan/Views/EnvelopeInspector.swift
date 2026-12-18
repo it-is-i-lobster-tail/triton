@@ -40,7 +40,7 @@ struct EnvelopeInspector: View {
                     Button(pocket.group == .income ? "Edit source" : "Edit envelope") {
                         present(.envelope(pocket.group, pocket))
                     }
-                    .buttonStyle(.link).foregroundStyle(Ink.forest)
+                    .buttonStyle(.link).foregroundStyle(Ink.forest).inlineActionHover()
                     .accessibilityIdentifier("edit-envelope")
                 }.padding(.top, 3)
                 VStack(alignment: .leading, spacing: 1) {
@@ -54,7 +54,7 @@ struct EnvelopeInspector: View {
                     Text(budget.monthStart.formatted(.dateTime.month(.wide))).font(.headline)
                     Spacer()
                     Button(pocket.group == .income ? "Edit expectation" : "Edit plan") { present(.planning(pocket)) }
-                        .buttonStyle(.link).foregroundStyle(Ink.forest)
+                        .buttonStyle(.link).foregroundStyle(Ink.forest).inlineActionHover()
                 }.padding(.top, 16).padding(.bottom, 11)
                 if pocket.group == .income {
                     amountLine("Expected", Decimal(budget.planned(pocket)))
@@ -72,7 +72,7 @@ struct EnvelopeInspector: View {
                         amountLine("Still to save", max(0, Decimal(target) - balance))
                     }
                     Button("Set money aside") { present(.contribution(pocket)) }
-                        .buttonStyle(.glass).padding(.top, 16).accessibilityIdentifier("record-saving")
+                        .buttonStyle(.glass(.regular.interactive())).padding(.top, 16).accessibilityIdentifier("record-saving")
                         .disabled(budget.progress(pocket) >= budget.planned(pocket))
                     if budget.progress(pocket) >= budget.planned(pocket) {
                         Text("You’ve set aside this month’s planned amount.")
@@ -87,7 +87,7 @@ struct EnvelopeInspector: View {
                         Spacer()
                         Button { present(.purchase(nil, pocket)) } label: {
                             Image(systemName: "plus")
-                        }.buttonStyle(.glass).controlSize(.small)
+                        }.buttonStyle(.glass(.regular.interactive())).controlSize(.small)
                             .accessibilityLabel("Add purchase").accessibilityIdentifier("add-purchase")
                             .help("Add a purchase")
                     }.padding(.bottom, 6)
@@ -122,7 +122,7 @@ struct EnvelopeInspector: View {
             Text("Deposits").font(.headline)
             Spacer()
             Button("Record income") { present(.income(pocket, nil)) }
-                .buttonStyle(.glass).controlSize(.small).accessibilityIdentifier("record-income")
+                .buttonStyle(.glass(.regular.interactive())).controlSize(.small).accessibilityIdentifier("record-income")
         }.padding(.bottom, 7)
         let receipts = budget.receipts(for: pocket)
         if receipts.isEmpty {

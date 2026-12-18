@@ -171,8 +171,6 @@ struct MonthlyPlan: View {
                             Image(systemName: pocket.symbol).foregroundStyle(group.tint)
                                 .frame(width: 17)
                             Text(pocket.title).lineLimit(2)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 8, weight: .medium)).foregroundStyle(Ink.muted)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         amountColumns(actual: pocketActual, planned: pocketPlanned, group: group,
                                       monthlyAllowance: monthlyAllowance, numberWidth: numberWidth,

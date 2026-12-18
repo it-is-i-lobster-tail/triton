@@ -1,16 +1,51 @@
 import SwiftUI
 
 struct HoverRow: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { RowContent(configuration: configuration) }
-    private struct RowContent: View {
-        let configuration: ButtonStyle.Configuration
-        @State private var hovering = false
-        var body: some View {
-            configuration.label
-                .background((hovering || configuration.isPressed) ? Ink.text.opacity(0.055) : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 9))
-                .contentShape(Rectangle())
-                .onHover { hovering = $0 }
-        }
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(Rectangle())
+            .modifier(ControlHoverHighlight(isPressed: configuration.isPressed))
+    }
+}
+
+extension View {
+    /// Adds hover feedback without replacing a native button or menu style.
+    func controlHoverHighlight() -> some View {
+        modifier(ControlHoverHighlight())
+    }
+
+    func inlineActionHover() -> some View {
+        modifier(InlineActionHover())
+    }
+}
+
+private struct InlineActionHover: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .underline(isEnabled && hovering)
+            .pointerStyle(isEnabled ? .link : nil)
+            .onHover { hovering = $0 }
+    }
+}
+
+private struct ControlHoverHighlight: ViewModifier {
+    var isPressed = false
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if isEnabled && (hovering || isPressed) {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Ink.text.opacity(contrast == .increased ? 0.24 : 0.14))
+                        .allowsHitTesting(false)
+                }
+            }
+            .onHover { hovering = $0 }
     }
 }

@@ -389,15 +389,18 @@ struct PlanningRuleSummary: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button("Savings rule") { edit() }
-                    .buttonStyle(.link).foregroundStyle(Ink.forest).accessibilityIdentifier("edit-envelope-rule")
+                    .buttonStyle(.link).foregroundStyle(Ink.forest).inlineActionHover()
+                    .accessibilityIdentifier("edit-envelope-rule")
             } else if let schedule = budget.currentSchedule(for: pocket, rules: rules) {
                 Text("\(money(schedule.amount)) due in \(planningMonth(schedule.nextDue, year: true)). \(schedule.strategy.summary).")
                     .font(.caption).foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
                 Button("Change how it’s funded") { edit() }
-                    .buttonStyle(.link).foregroundStyle(Ink.forest).accessibilityIdentifier("edit-envelope-rule")
+                    .buttonStyle(.link).foregroundStyle(Ink.forest).inlineActionHover()
+                    .accessibilityIdentifier("edit-envelope-rule")
             } else {
                 Button("Not a monthly bill?") { edit() }
-                    .buttonStyle(.link).foregroundStyle(Ink.forest).accessibilityIdentifier("edit-envelope-rule")
+                    .buttonStyle(.link).foregroundStyle(Ink.forest).inlineActionHover()
+                    .accessibilityIdentifier("edit-envelope-rule")
             }
         }
     }

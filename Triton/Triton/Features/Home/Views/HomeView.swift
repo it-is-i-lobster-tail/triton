@@ -135,7 +135,7 @@ private struct ObligationTimeline: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Cash flow") { open(.cashFlow) }
-                    .buttonStyle(.link).foregroundStyle(Ink.forest)
+                    .buttonStyle(.link).foregroundStyle(Ink.forest).inlineActionHover()
                     .accessibilityIdentifier("home-cash-flow")
             }
             Text("Bills and goals are both money you need by a date.")
@@ -256,7 +256,7 @@ private struct SpendingSummary: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("All transactions") { open(.transactions) }
-                    .buttonStyle(.link).foregroundStyle(Ink.forest)
+                    .buttonStyle(.link).foregroundStyle(Ink.forest).inlineActionHover()
                     .accessibilityIdentifier("home-transactions")
             }
             Text(outlook.spending.isEmpty ? "No spending recorded in \(month) yet."

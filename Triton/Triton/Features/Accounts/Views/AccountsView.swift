@@ -89,12 +89,13 @@ struct AccountsView: View {
                         .padding(.vertical, 8)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(HoverRow())
                     .accessibilityAddTraits(selectedAccountID == account.id ? .isSelected : [])
                     .accessibilityIdentifier("edit-account")
                     .help("Edit this account")
                     Button("Transactions", systemImage: "list.bullet") { viewTransactions(account) }
                         .buttonStyle(.borderless)
+                        .controlHoverHighlight()
                         .accessibilityLabel("View \(account.name) transactions")
                         .help("View transactions for this account")
                 }

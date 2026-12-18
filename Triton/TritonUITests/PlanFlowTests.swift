@@ -385,6 +385,30 @@ final class PlanFlowTests: XCTestCase {
         reopenGroupAndAssertOrder(upper, above: lower)
     }
 
+    func testEnvelopeInspectorActionHighlightsWhileHovered() {
+        continueAfterFailure = false
+        let app = launch(appearance: "light")
+        let window = app.windows["plan"]
+        XCTAssertTrue(window.waitForExistence(timeout: 8))
+        control("open-essentials", in: window).click()
+        window.buttons["envelope-groceries"].click()
+
+        let editPlan = settled(linkButton("Edit plan", in: window))
+        let outside = window.staticTexts["plan-month-title"]
+        outside.hover()
+        let resting = editPlan.screenshot().pngRepresentation
+
+        editPlan.hover()
+        let highlights = NSPredicate { _, _ in editPlan.screenshot().pngRepresentation != resting }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: highlights, object: nil)],
+                                      timeout: 3), .completed, "The action should visibly highlight on hover")
+
+        outside.hover()
+        let clears = NSPredicate { _, _ in editPlan.screenshot().pngRepresentation == resting }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: clears, object: nil)],
+                                      timeout: 3), .completed, "The highlight should clear when the pointer leaves")
+    }
+
     func testEditEnvelopePlanAndRecordSaving() {
         continueAfterFailure = false
         let app = launch(appearance: "light")
@@ -822,6 +846,54 @@ final class PlanFlowTests: XCTestCase {
         XCTAssertTrue(japan.waitForExistence(timeout: 3))
         japan.click()
         assertAmount("$1,320", in: window, identifier: "envelope-balance")
+    }
+
+    func testHomeAllTransactionsUnderlinesOnHoverAndOpensTransactions() throws {
+        continueAfterFailure = false
+        let app = launch(appearance: "dark", startPage: "home")
+        let window = app.windows["plan"]
+        XCTAssertTrue(control("free-to-spend", in: window).waitForExistence(timeout: 8))
+        let link = linkButton("home-transactions", in: window)
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        if !link.isHittable {
+            window.scrollViews["home-content"].firstMatch
+                .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .scroll(byDeltaX: 0, deltaY: -380)
+        }
+        XCTAssertTrue(link.isHittable)
+        let outside = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        outside.hover()
+        let resting = link.screenshot().pngRepresentation
+
+        link.hover()
+        let highlights = NSPredicate { _, _ in link.screenshot().pngRepresentation != resting }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: highlights, object: nil)],
+                                      timeout: 3), .completed, "All transactions should underline on hover")
+        let hovered = link.screenshot()
+        let before = try XCTUnwrap(NSBitmapImageRep(data: resting))
+        let after = try XCTUnwrap(NSBitmapImageRep(data: hovered.pngRepresentation))
+        XCTAssertEqual(after.pixelsHigh, before.pixelsHigh)
+        XCTAssertEqual(after.bytesPerRow, before.bytesPerRow)
+        let beforePixels = try XCTUnwrap(before.bitmapData)
+        let afterPixels = try XCTUnwrap(after.bitmapData)
+        let changedRows = (0..<before.pixelsHigh).filter { row in
+            let offset = row * before.bytesPerRow
+            return memcmp(beforePixels + offset, afterPixels + offset, before.bytesPerRow) != 0
+        }
+        XCTAssertFalse(changedRows.isEmpty)
+        XCTAssertTrue(changedRows.allSatisfy { $0 >= before.pixelsHigh * 3 / 4 },
+                      "Only the underline area should change, not the background behind the text")
+        let attachment = XCTAttachment(screenshot: hovered)
+        attachment.name = "All transactions hovered"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        outside.hover()
+        let clears = NSPredicate { _, _ in link.screenshot().pngRepresentation == resting }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: clears, object: nil)],
+                                      timeout: 3), .completed, "The highlight should clear when the pointer leaves")
+
+        link.click()
+        XCTAssertTrue(control("new-purchase", in: app).waitForExistence(timeout: 5))
     }
 
     func testHomeFitsTheSampleHouseholdInDarkAndCompactWindows() {

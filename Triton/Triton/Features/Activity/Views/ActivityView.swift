@@ -527,7 +527,7 @@ struct ActivityView: View {
             .foregroundStyle(isActive ? Ink.text : Ink.muted)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HoverRow())
         .accessibilityValue(isActive ? (sortOrder == .forward ? "Ascending" : "Descending") : "")
         .accessibilityHint(isActive ? "Reverse sort order" : "Sort by this column")
     }
@@ -576,6 +576,7 @@ struct ActivityView: View {
                 }
             }
             .pickerStyle(.menu)
+            .controlHoverHighlight()
             .accessibilityIdentifier("transaction-account-filter")
 
             Divider()

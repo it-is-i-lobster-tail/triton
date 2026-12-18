@@ -352,6 +352,7 @@ struct TritonRootView: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+                .controlHoverHighlight()
                 .accessibilityLabel("Budget year")
                 .accessibilityIdentifier("budget-year")
             }.visibilityPriority(.high)
@@ -363,6 +364,7 @@ struct TritonRootView: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+                .controlHoverHighlight()
                 .accessibilityLabel("Budget month")
                 .accessibilityIdentifier("budget-month")
             }.visibilityPriority(.high)
@@ -384,6 +386,7 @@ struct TritonRootView: View {
             } label: {
                 Label("More", systemImage: "ellipsis")
             }
+            .controlHoverHighlight()
             .help("More options")
         }.visibilityPriority(.high)
     }
