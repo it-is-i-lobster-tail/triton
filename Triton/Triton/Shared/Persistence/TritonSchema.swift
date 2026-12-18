@@ -3,7 +3,7 @@ import SwiftData
 
 enum TritonSchema {
     static let schema = Schema([BankAccount.self, BankTransaction.self, BankTransfer.self,
-                                BudgetMonth.self, EnvelopePlan.self, SuggestionEvent.self])
+                                BudgetMonth.self, EnvelopePlan.self, EnvelopeDefinition.self, SuggestionEvent.self])
 
     static func container(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
         let configuration: ModelConfiguration
@@ -50,11 +50,59 @@ final class BudgetMonth {
     func spent(_ pocket: Pocket) -> Int {
         envelope(pocket)?.netSpending ?? 0
     }
+
+    /// Whether this month holds money or transactions for the envelope, so it stays visible here.
+    func hasActivity(_ pocket: Pocket) -> Bool {
+        guard let row = envelope(pocket) else { return false }
+        return row.planned != 0 || row.contributed != 0 || row.openingBalance != 0 || !row.transactions.isEmpty
+    }
+
+    /// Envelopes to show for this month: active ones, plus archived ones that still hold activity.
+    func visibleEnvelopes(_ pockets: [Pocket]) -> [Pocket] {
+        pockets.filter { !$0.isArchived || hasActivity($0) }
+    }
+}
+
+/// A household's envelope or income source. Rows are archived rather than deleted so that
+/// past months keep their names.
+@Model
+final class EnvelopeDefinition {
+    @Attribute(.unique) var id: String
+    var title: String
+    var group: BudgetGroup
+    var symbol: String
+    var goalTarget: Int?
+    var isArchived: Bool
+    var sortIndex: Int
+
+    init(_ definition: Pocket.Definition) {
+        id = definition.id
+        title = definition.title
+        group = definition.group
+        symbol = definition.symbol
+        goalTarget = definition.goalTarget
+        isArchived = definition.isArchived
+        sortIndex = definition.sortIndex
+    }
+
+    var definition: Pocket.Definition {
+        Pocket.Definition(id: id, title: title, group: group, symbol: symbol, goalTarget: goalTarget,
+                          isArchived: isArchived, sortIndex: sortIndex)
+    }
+
+    var pocket: Pocket { .stored(id) }
 }
 
 @Model
 final class EnvelopePlan {
-    var pocket: Pocket
+    // The original column holds a fixed envelope key. Custom envelopes store `.custom`
+    // there and keep their ID in `envelopeID`.
+    @Attribute(originalName: "pocket") var storedKey: Pocket.StoredKey
+    var envelopeID: String?
+    var pocket: Pocket {
+        if let envelopeID { return .stored(envelopeID) }
+        return .stored(storedKey.rawValue)
+    }
     var planned: Int
     var openingBalance: Int
     var contributed: Int
@@ -66,7 +114,13 @@ final class EnvelopePlan {
     var progress: Int { pocket.group == .savings ? contributed : netSpending }
 
     init(pocket: Pocket, planned: Int, openingBalance: Int, contributed: Int, month: BudgetMonth) {
-        self.pocket = pocket
+        if let key = Pocket.StoredKey(rawValue: pocket.rawValue), key != .custom {
+            storedKey = key
+            envelopeID = nil
+        } else {
+            storedKey = .custom
+            envelopeID = pocket.rawValue
+        }
         self.planned = planned
         self.openingBalance = openingBalance
         self.contributed = contributed

@@ -32,7 +32,7 @@ final class BudgetMaintenanceTests: XCTestCase {
             XCTAssertEqual(budget.assigned(.japan), 1300)
             XCTAssertEqual(budget.planned(.paychecks), 2000)
             XCTAssertEqual(budget.planned(.gas), 333)
-            XCTAssertEqual(budget.month.envelopes.count, Pocket.allCases.count)
+            XCTAssertEqual(budget.month.envelopes.count, Pocket.builtIns.count)
             XCTAssertEqual(try context.fetchCount(FetchDescriptor<BankTransaction>()), 4)
             XCTAssertEqual(Set(budget.purchases.map(\.id)), Set(ids.prefix(2)))
             XCTAssertEqual(Set(budget.receipts(for: .paychecks).map(\.id)), Set(ids.suffix(2)))
@@ -84,8 +84,8 @@ final class BudgetMaintenanceTests: XCTestCase {
         for _ in 0..<2 {
             _ = try Budget(container: container, legacyDefaults: nil, referenceDate: date(11, 20))
             XCTAssertEqual(old.planned(.housing), 321)
-            XCTAssertEqual(old.envelopeSet, BudgetMonth.currentEnvelopeSet)
-            XCTAssertEqual(old.envelopes.count, Pocket.allCases.count)
+            XCTAssertEqual(old.envelopeSet, BudgetMonth.envelopeSet(for: Pocket.builtIns))
+            XCTAssertEqual(old.envelopes.count, Pocket.builtIns.count)
             XCTAssertFalse(context.hasChanges)
         }
     }
@@ -160,7 +160,7 @@ final class BudgetMaintenanceTests: XCTestCase {
         let totals = MonthlyPlanTotals(month: budget.month, groups: displayed)
         XCTAssertEqual(totals.allowance, 420_000)
         XCTAssertEqual(totals.total.actual, 437_309)
-        for pocket in Pocket.allCases where displayed.contains(pocket.group) {
+        for pocket in Pocket.builtIns where displayed.contains(pocket.group) {
             XCTAssertEqual(totals.pockets[pocket]?.actual, budget.progress(pocket))
             XCTAssertEqual(totals.pockets[pocket]?.planned, budget.planned(pocket))
         }

@@ -43,12 +43,12 @@ struct TransferEditor: View {
     private var envelopePicker: some View {
         PurchaseChoicePicker(field: .transferEnvelope, current: pocket.map(PurchaseSuggestionSearch.envelopeChoice),
                              viewportHeight: nil) {
-            let envelopes = Pocket.allCases.filter { $0.group != .income }
+            let envelopes = budget.activeEnvelopes.filter { $0.group != .income }
             return SuggestionSearch(field: SuggestionSearch.transferEnvelopeField,
                                     choices: envelopes.map(PurchaseSuggestionSearch.envelopeChoice),
                                     draft: .init(), history: [])
         } choose: { choice in
-            pocket = Pocket(rawValue: choice.id)
+            pocket = budget.envelope(withID: choice.id)
         } clear: {
             pocket = nil
         }

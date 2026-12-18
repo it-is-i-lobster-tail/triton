@@ -9,6 +9,7 @@ enum PlanSheet: Identifiable {
     case contribution(Pocket)
     case income(Pocket, IncomeReceipt?)
     case monthReview(BudgetMonth)
+    case envelope(BudgetGroup, Pocket?)
 
     var id: String {
         switch self {
@@ -20,6 +21,7 @@ enum PlanSheet: Identifiable {
         case let .contribution(pocket): "save-" + pocket.rawValue
         case let .income(pocket, receipt): receipt?.id.uuidString ?? "income-" + pocket.rawValue
         case let .monthReview(month): "month-review-\(month.periodKey.timeIntervalSinceReferenceDate)"
+        case let .envelope(group, pocket): pocket.map { "envelope-" + $0.rawValue } ?? "new-envelope-" + group.rawValue
         }
     }
 }

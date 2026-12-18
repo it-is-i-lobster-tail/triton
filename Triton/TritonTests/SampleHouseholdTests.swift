@@ -78,7 +78,7 @@ final class SampleHouseholdTests: XCTestCase {
         ]
         for (index, (start, spending)) in zip(starts, expectedSpending).enumerated() {
             budget.selectMonth(start)
-            let budgetPockets = Pocket.allCases.filter { $0.group != .income }
+            let budgetPockets = Pocket.builtIns.filter { $0.group != .income }
             let spendingPockets = budgetPockets.filter { $0.group.isSpending }
             XCTAssertEqual(budgetPockets.reduce(budget.available) { $0 + budget.planned($1) }, 420_000)
             XCTAssertEqual(spendingPockets.reduce(0) { $0 + budget.progress($1) }, spending)

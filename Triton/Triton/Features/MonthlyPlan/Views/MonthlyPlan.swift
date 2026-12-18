@@ -161,7 +161,7 @@ struct MonthlyPlan: View {
             get: { expanded.contains(group) },
             set: { setExpanded(group, $0) }
         )) {
-            let pockets = orderedEnvelopes.filter { $0.group == group }
+            let pockets = month.visibleEnvelopes(orderedEnvelopes.filter { $0.group == group })
             envelopeRows(pockets, allowsReordering: group != .income) { pocket in
                 let pocketPlanned = totals.pockets[pocket]?.planned ?? 0
                 let pocketActual = totals.pockets[pocket]?.actual ?? 0
@@ -240,12 +240,12 @@ struct MonthlyPlan: View {
                 ForEach(pockets, content: row).reorderable()
             }
             .reorderContainer(for: Pocket.self) { difference in
-                let moving = pockets.filter { difference.sources.contains($0) }
+                let moving = pockets.filter { difference.sources.contains($0.id) }
                 guard !moving.isEmpty else { return }
                 var reordered = pockets.filter { !moving.contains($0) }
                 switch difference.destination.position {
                 case .before(let destination):
-                    guard let index = reordered.firstIndex(of: destination) else { return }
+                    guard let index = reordered.firstIndex(where: { $0.id == destination }) else { return }
                     reordered.insert(contentsOf: moving, at: index)
                 case .end:
                     reordered.append(contentsOf: moving)

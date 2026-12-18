@@ -26,20 +26,24 @@ enum BudgetPeriod {
 
 extension BudgetMonth {
     // A changed set of raw IDs automatically schedules a backfill for existing periods.
-    static let currentEnvelopeSet = Pocket.allCases.map(\.rawValue).sorted().joined(separator: ",")
+    static func envelopeSet(for pockets: [Pocket]) -> String {
+        pockets.map(\.rawValue).sorted().joined(separator: ",")
+    }
 
-    func backfillEnvelopes(in context: ModelContext) {
+    func backfillEnvelopes(_ pockets: [Pocket], in context: ModelContext) {
         let saved = Set(envelopes.map(\.pocket))
-        for pocket in Pocket.allCases where !saved.contains(pocket) {
+        for pocket in pockets where !saved.contains(pocket) {
             context.insert(EnvelopePlan(pocket: pocket, planned: 0, openingBalance: 0, contributed: 0, month: self))
         }
-        envelopeSet = Self.currentEnvelopeSet
+        envelopeSet = Self.envelopeSet(for: pockets)
     }
 }
 
 @MainActor
 enum BudgetPeriods {
-    static func prepare(_ existing: [BudgetMonth], current: Date, in context: ModelContext) throws -> [BudgetMonth] {
+    static func prepare(_ existing: [BudgetMonth], current: Date, envelopes pockets: [Pocket],
+                        in context: ModelContext) throws -> [BudgetMonth] {
+        let currentSet = BudgetMonth.envelopeSet(for: pockets)
         let horizon = (0...3).map { BudgetPeriod.utc.date(byAdding: .month, value: $0, to: current)! }
         var byPeriod: [Date: BudgetMonth] = [:]
         do {
@@ -60,15 +64,15 @@ enum BudgetPeriods {
                     try validateMergedTotals(keeper)
                 }
                 if keeper.periodKey != key { keeper.periodKey = key }
-                if keeper.envelopeSet != BudgetMonth.currentEnvelopeSet {
-                    keeper.backfillEnvelopes(in: context)
+                if keeper.envelopeSet != currentSet {
+                    keeper.backfillEnvelopes(pockets, in: context)
                 }
                 byPeriod[key] = keeper
             }
             for key in horizon where byPeriod[key] == nil {
                 let month = BudgetMonth(start: key, available: 0)
                 context.insert(month)
-                month.backfillEnvelopes(in: context)
+                month.backfillEnvelopes(pockets, in: context)
                 byPeriod[key] = month
             }
             if context.hasChanges { try context.save() }
